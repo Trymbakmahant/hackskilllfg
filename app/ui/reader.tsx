@@ -9,13 +9,16 @@ import { RecapDeck } from "./recap-deck";
 function Passages({
   items,
   entries,
+  level = 3,
 }: {
   items: Reflection["sections"];
   entries: Entry[];
+  level?: 2 | 3;
 }) {
+  const Heading = level === 2 ? "h2" : "h3";
   return items.map((item, i) => (
     <article key={i}>
-      <h3>{item.heading}</h3>
+      <Heading>{item.heading}</Heading>
       <p>{item.body}</p>
       <details>
         <summary>
@@ -110,7 +113,7 @@ export function Reader({
       </div>
       {tab === "Reflection" && (
         <>
-          <Passages items={review.sections} entries={entries} />
+          <Passages items={review.sections} entries={entries} level={2} />
           {review.uncertainty && (
             <p className="gaps">
               <b>What remains unclear</b> {review.uncertainty}

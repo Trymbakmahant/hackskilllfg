@@ -20,7 +20,7 @@
 }
 .deck-slide {
   --fg: #fff;
-  --muted: #ffffffb8;
+  --muted: #fff;
   --line: #ffffff59;
   position: relative;
   display: grid;

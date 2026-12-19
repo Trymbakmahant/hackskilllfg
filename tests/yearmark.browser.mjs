@@ -409,3 +409,79 @@ test("My links lists published recaps and revokes one after confirmation", async
     "/dashboard",
   );
 });
+
+test("axe finds no WCAG 2.2 AA violations on the main screens", async (t) => {
+  const { createRequire } = await import("node:module");
+  const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(8000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  await page.route("**/api/stories**", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/analyze", (route) =>
+    route.fulfill({
+      json: {
+        title: "Builder year",
+        sections: [
+          { heading: "A rhythm", body: "Programs repeat.", refs: [1] },
+        ],
+        actions: [
+          {
+            heading: "Log outcomes",
+            body: "Two lines after each finale.",
+            refs: [1],
+          },
+        ],
+        highlights: [
+          {
+            label: "Hackathons",
+            title: "Three programs",
+            detail: "Planned.",
+            refs: [1],
+          },
+        ],
+        uncertainty: "Scheduled only.",
+        share: {
+          total: 2,
+          months: [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          signature: "s",
+        },
+      },
+    }),
+  );
+  const audit = async (screen) => {
+    await page.addScriptTag({ path: axe });
+    const violations = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+          },
+        })
+      ).violations.map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+      ),
+    );
+    assert.deepEqual(violations, [], screen);
+  };
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await audit("home");
+  await page
+    .getByRole("textbox")
+    .fill("2026-01-02 · Kickoff\n2026-03-04 · Review");
+  await page.getByRole("button", { name: /Reflect on my year/ }).click();
+  await page.locator("dialog.deck").waitFor();
+  await audit("recap");
+  await button("Close recap").click();
+  await audit("reflection");
+  await button("Share video").click();
+  await button("Hackathons").click();
+  await audit("share");
+});

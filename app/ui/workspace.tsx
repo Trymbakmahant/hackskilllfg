@@ -159,13 +159,13 @@ November 21 — Published my fourth essay since joining the group. Having a dead
         ) : (
           <button
             className="login"
-            aria-label="Sign in with Google"
             onClick={() => {
               setError("");
               auth.connect();
             }}
           >
             <span aria-hidden="true">G</span> Sign in
+            <span className="sr"> with Google</span>
           </button>
         )}
       </header>

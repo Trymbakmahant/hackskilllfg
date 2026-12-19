@@ -8,7 +8,7 @@
   --ink: #1c1c1d;
   --muted: #5d5f63;
   --line: #e0e0dd;
-  --accent: #1268f3;
+  --accent: #0d5fe0;
   --accent-dark: #0b4fc0;
   --orange: #f08a3c;
   --serif: "Space Grotesk Variable", sans-serif;
@@ -160,7 +160,7 @@ main {
   max-width: 470px;
   font-size: clamp(16px, 1.3vw, 19px);
   line-height: 1.5;
-  color: #ffffffd6;
+  color: #fff;
 }
 .hero .deck-orbit {
   justify-self: center;

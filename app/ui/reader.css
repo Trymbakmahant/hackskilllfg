@@ -96,3 +96,9 @@ summary {
 .reader .reader-head h1 {
   margin: 0;
 }
+/* Passage titles are h2 on the reflection and h3 inside answers; both look the same. */
+.reader article :is(h2, h3) {
+  margin: 0;
+  font-size: 29px;
+  letter-spacing: -0.035em;
+}

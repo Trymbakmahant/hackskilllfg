@@ -140,6 +140,7 @@ export function StoryPlayer({ slides, label, variant, onClose }: Props) {
   if (variant === "page")
     return (
       <main className="story-page" aria-label={label}>
+        <h1 className="sr">{label}</h1>
         <div className="deck">{section}</div>
       </main>
     );
