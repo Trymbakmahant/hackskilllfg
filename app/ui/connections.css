@@ -96,6 +96,14 @@
 .calendar-dialog .cta {
   margin-top: 18px;
 }
+.calendar-dialog .calendar-actions {
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.calendar-actions button {
+  font-size: 14px;
+  color: var(--accent);
+}
 .calendar-dialog input[type="search"] {
   width: 100%;
   padding: 12px;

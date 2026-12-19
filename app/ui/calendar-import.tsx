@@ -25,6 +25,19 @@ export function CalendarImport({
     page?.entries.filter((e) =>
       e.text.toLowerCase().includes(filter.toLowerCase()),
     ) ?? [];
+  const selectedSet = new Set(selected);
+  const checkedCount = filtered.filter((entry) =>
+    selectedSet.has(entry),
+  ).length;
+
+  function selectVisible(checked: boolean) {
+    const next = new Set(selected);
+    for (const entry of filtered) {
+      if (checked) next.add(entry);
+      else next.delete(entry);
+    }
+    setSelected(page?.entries.filter((entry) => next.has(entry)) ?? []);
+  }
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -121,12 +134,30 @@ export function CalendarImport({
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
+            <div className="row calendar-actions">
+              <button
+                disabled={loading || checkedCount === filtered.length}
+                onClick={() => selectVisible(true)}
+              >
+                Select all
+              </button>
+              <button
+                disabled={loading || !checkedCount}
+                onClick={() => selectVisible(false)}
+              >
+                Deselect all
+              </button>
+              <small aria-live="polite">
+                {checkedCount} of {filtered.length}{" "}
+                {filter ? "matches" : "loaded events"} selected
+              </small>
+            </div>
             <div className="choices">
               {filtered.map((entry, i) => (
                 <label key={i}>
                   <input
                     type="checkbox"
-                    checked={selected.includes(entry)}
+                    checked={selectedSet.has(entry)}
                     onChange={(e) =>
                       setSelected(
                         e.target.checked

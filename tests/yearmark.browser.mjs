@@ -20,7 +20,7 @@ test("signed-out clients cannot analyze, import events or manage public links", 
   }
 });
 
-test("only the selected event is added to the journal", async (t) => {
+test("calendar bulk selection respects filters and imports only checked events", async (t) => {
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -42,7 +42,21 @@ test("only the selected event is added to the journal", async (t) => {
   );
   await page.goto(origin, { waitUntil: "networkidle" });
   await page.getByText("Google Calendar", { exact: true }).click();
-  await page.getByRole("checkbox", { name: "Conference" }).check();
+  const select = page.getByRole("button", { name: "Select all", exact: true });
+  const deselect = page.getByRole("button", { name: "Deselect all" });
+  const filter = page.getByRole("searchbox");
+  await select.click();
+  assert.equal(await page.getByRole("checkbox", { checked: true }).count(), 2);
+  await deselect.click();
+  assert.equal(await page.getByRole("checkbox", { checked: true }).count(), 0);
+  await select.click();
+  await filter.fill("Personal");
+  await deselect.click();
+  await filter.clear();
+  assert.equal(
+    await page.getByRole("checkbox", { name: "Conference" }).isChecked(),
+    true,
+  );
   await page.getByText("Add 1 selected").click();
   await page.getByText("Review 1 imported entries").click();
   const entries = await page.locator(".imported").innerText();
