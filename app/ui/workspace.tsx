@@ -6,6 +6,7 @@ import type { Entry } from "@/lib/records";
 import type { Reflection, ReflectionRequest } from "@/lib/reflection";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
+import { useAccount } from "./use-account";
 
 async function requestReflection(
   input: ReflectionRequest,
@@ -22,6 +23,7 @@ async function requestReflection(
 }
 
 export function Workspace({ currentYear }: { currentYear: number }) {
+  const auth = useAccount();
   const [year, setYear] = useState(currentYear);
   const [notes, setNotes] = useState("");
   const [imports, setImports] = useState<Entry[]>([]);
@@ -116,6 +118,26 @@ November 21 — Published my fourth essay since joining the group. Having a dead
             Try an example <ArrowUpRight size={17} />
           </button>
         )}
+        {auth.account ? (
+          <button
+            className="login"
+            title={auth.account.email}
+            onClick={auth.signOut}
+          >
+            Sign out
+          </button>
+        ) : (
+          <button
+            className="login"
+            aria-label="Sign in with Google"
+            onClick={() => {
+              setError("");
+              auth.connect();
+            }}
+          >
+            <span aria-hidden="true">G</span> Sign in
+          </button>
+        )}
       </header>
       <main>
         {review ? (
@@ -149,6 +171,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
               </p>
             </div>
             <Composer
+              auth={auth}
               key={draftId}
               {...{
                 year,
@@ -164,10 +187,16 @@ November 21 — Published my fourth essay since joining the group. Having a dead
             />
           </>
         )}
-        {error && (
+        {(error || auth.authError) && (
           <p className="error toast" role="alert">
-            {error}
-            <button aria-label="Dismiss error" onClick={() => setError("")}>
+            {auth.authError || error}
+            <button
+              aria-label="Dismiss error"
+              onClick={() => {
+                setError("");
+                auth.setAuthError("");
+              }}
+            >
               <X size={18} />
             </button>
           </p>
@@ -185,7 +214,8 @@ November 21 — Published my fourth essay since joining the group. Having a dead
         <ol>
           <li>
             <b>Bring your year.</b> Paste your notes or add CSV, TXT or Markdown
-            files. Review the entries before submitting.
+            files, or choose Google Calendar events. Sign in with Google for
+            analysis.
           </li>
           <li>
             <b>Check the interpretation.</b> Azure AI compares your entries.

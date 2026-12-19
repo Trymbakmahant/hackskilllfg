@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { CalendarImport } from "./calendar-import";
+import type { Auth } from "./use-account";
 import {
   ArrowRight,
   CalendarDays,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/records";
 
 type Props = {
+  auth: Auth;
   year: number;
   currentYear: number;
   setYear: (year: number) => void;
@@ -30,6 +33,7 @@ type Props = {
 };
 
 export function Composer({
+  auth,
   year,
   currentYear,
   setYear,
@@ -172,6 +176,18 @@ export function Composer({
             <Paperclip size={17} />
             {reading ? "Reading..." : "Attach files"}
           </button>
+          <CalendarImport
+            key={year}
+            year={year}
+            auth={auth}
+            add={(items) => {
+              const problem = inputProblem(uniqueEntries([...raw, ...items]));
+              if (problem) return problem;
+              setImports([...imports, ...items]);
+              setWarning("");
+              setUpload(false);
+            }}
+          />
           {rows.length > 0 && (
             <small>
               {rows.length} entries

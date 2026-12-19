@@ -1,5 +1,6 @@
 import { reflect } from "@/lib/ai/reflect";
 import { requestSchema } from "@/lib/reflection";
+import { signedIn } from "@/lib/supabase";
 
 export const maxDuration = 45;
 const headers = { "Cache-Control": "private, no-store" };
@@ -14,6 +15,11 @@ let requests = 0;
 export async function POST(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site")
     return problem("Use this app to submit your notes.", 403);
+  if (!(await signedIn()))
+    return problem(
+      "Sign in with Google to analyze your entries. Your draft is still here.",
+      401,
+    );
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return problem("Expected JSON.", 415);
   if (Number(request.headers.get("content-length")) > 120000)

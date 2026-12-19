@@ -1,0 +1,72 @@
+.mast .login {
+  font-size: 14px;
+  padding: 11px 17px;
+  background: var(--ink);
+  color: white;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+.mast .login:hover {
+  color: white;
+  background: var(--accent);
+}
+.login span {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 800;
+}
+.calendar-trigger {
+  white-space: nowrap;
+}
+.calendar-dialog .cta {
+  margin-top: 18px;
+}
+.calendar-dialog input[type="search"] {
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 16px;
+}
+.calendar-dialog [role="alert"] {
+  color: var(--accent);
+}
+.calendar-dialog .choices {
+  max-height: 35dvh;
+  overflow-wrap: anywhere;
+}
+.calendar-dialog .choices label {
+  font-size: 14px;
+}
+.composer .composer-bottom {
+  flex-wrap: wrap;
+}
+@media (max-width: 740px) {
+  header.mast {
+    gap: 10px;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 14px 0;
+  }
+  .mast .login {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+  .mast .example {
+    order: 4;
+    padding: 0;
+    border: 0;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .composer .composer-bottom {
+    gap: 14px;
+  }
+  .composer-bottom .cta {
+    width: 100%;
+  }
+  .composer-bottom small {
+    order: 0;
+  }
+}
