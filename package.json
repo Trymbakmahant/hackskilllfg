@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
+    "test": "node --experimental-test-module-mocks --disable-warning=ExperimentalWarning --conditions=react-server --import tsx --test tests/*.test.ts",
     "test:browser": "node --test tests/*.browser.mjs",
     "ai:check": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/check-ai.ts",
     "typecheck": "next typegen && tsc --noEmit",

@@ -75,6 +75,7 @@ export async function calendarPage(
     const date = event.start.dateTime
       ? start.slice(0, 16).replace("T", " ")
       : start;
+    // Calendar events are plans, so they are labelled "Scheduled" and the model won't claim they happened.
     entries.push({
       source: `Google Calendar · ${date}`,
       text: `${date} · Scheduled: ${event.summary?.trim() || "Untitled event"}`,

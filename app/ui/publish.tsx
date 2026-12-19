@@ -2,19 +2,16 @@
 
 import { useRef, useState } from "react";
 import { Copy, Link2, Share2, X } from "lucide-react";
+import { api } from "./api";
 
 type Story = { id: string; year: number; title: string };
 
-async function stories<T>(options?: RequestInit, id = ""): Promise<T> {
-  const response = await fetch(
+const stories = <T,>(options?: RequestInit, id = "") =>
+  api<T>(
     `/api/stories${id ? `?id=${encodeURIComponent(id)}` : ""}`,
     options,
+    "Could not manage your link.",
   );
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(result?.error ?? "Could not manage your link.");
-  return result;
-}
 
 export function ShareActions({
   id,

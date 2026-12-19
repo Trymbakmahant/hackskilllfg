@@ -39,6 +39,8 @@ export type Reflection = z.infer<typeof result>;
 export type Share = { total: number; months: number[]; signature: string };
 export type Draft = Reflection & { share?: Share };
 
+// Grounding check on model output: strict shape, no plans or highlights outside their task,
+// and every citation must point at an entry that was actually submitted.
 export function validateReflection(
   raw: string,
   input: ReflectionRequest,

@@ -2,6 +2,8 @@ import Papa from "papaparse";
 
 export type Entry = { source: string; text: string };
 
+// Every entry keeps its file and line or record number so citations can point back to it.
+// CSV rows become "Header: value" pairs so the model sees column meaning, not bare cells.
 export function readEntries(text: string, source = "Notes"): Entry[] {
   if (!source.toLowerCase().endsWith(".csv")) {
     return text
@@ -31,6 +33,7 @@ export function readEntries(text: string, source = "Notes"): Entry[] {
   }));
 }
 
+// Re-importing the same file or event must not inflate counts.
 export function uniqueEntries(entries: Entry[]) {
   const seen = new Set<string>();
   return entries.filter(({ text }) => {
@@ -40,6 +43,7 @@ export function uniqueEntries(entries: Entry[]) {
   });
 }
 
+// Mirrors the server limits in requestSchema so users see the problem before a round trip.
 export function inputProblem(entries: Entry[]) {
   if (!entries.length) return "Write a note or add a file first.";
   if (

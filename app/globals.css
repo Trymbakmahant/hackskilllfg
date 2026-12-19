@@ -318,6 +318,23 @@ a.cta:hover {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.skip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 14px;
+  background: #111;
+  color: #fff;
+  border-radius: 8px;
+  transform: translateY(-200%);
+}
+.skip:focus-visible {
+  transform: none;
+}
+main:focus {
+  outline: none;
+}
 .error {
   padding: 10px 15px;
   background: #fff1e6;

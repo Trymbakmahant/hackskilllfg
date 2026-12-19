@@ -43,6 +43,7 @@ export function signShare(share: SignedShare, now = Date.now()) {
   return `${now}.${digest(now, share)}`;
 }
 
+// Constant-time HMAC check; signatures expire after 24 hours and are bound to one account.
 export function verifyShare(
   signature: string,
   share: SignedShare,

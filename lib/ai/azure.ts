@@ -22,6 +22,7 @@ const completion = z.object({
     .nonempty(),
 });
 
+// Thin server-only adapter: settings are validated per call and only a complete ("stop") answer is accepted.
 export async function generateText(instructions: string, input: string) {
   const config = settings.safeParse(process.env);
   if (!config.success) {

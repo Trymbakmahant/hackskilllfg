@@ -87,6 +87,7 @@ export function Composer({
       <fieldset
         className="composer"
         disabled={busy || reading}
+        aria-busy={busy || reading}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -204,6 +205,13 @@ export function Composer({
           </button>
         </div>
       </fieldset>
+      <p className="sr" role="status">
+        {busy
+          ? "Analyzing your entries with Azure AI. This can take up to a minute."
+          : reading
+            ? "Reading your files."
+            : ""}
+      </p>
       <p className="privacy">
         <LockKeyhole size={14} /> Analysis sends your entries to Azure AI.
         Nothing is published automatically.

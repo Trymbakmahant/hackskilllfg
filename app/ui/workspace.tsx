@@ -4,22 +4,18 @@ import { useRef, useState } from "react";
 import { ArrowUpRight, CircleHelp, X } from "lucide-react";
 import type { Entry } from "@/lib/records";
 import type { Draft, ReflectionRequest } from "@/lib/reflection";
+import { api, postJson } from "./api";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
 import { useAccount } from "./use-account";
 import { MyLinks } from "./publish";
 
-async function requestReflection(input: ReflectionRequest): Promise<Draft> {
-  const response = await fetch("/api/analyze", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data)
-    throw new Error(data?.error || "The server didn't respond. Please retry.");
-  return data;
-}
+const requestReflection = (input: ReflectionRequest) =>
+  api<Draft>(
+    "/api/analyze",
+    postJson(input),
+    "The server didn't respond. Your entries are still here. Please retry.",
+  );
 
 export function Workspace({ currentYear }: { currentYear: number }) {
   const auth = useAccount();
@@ -83,6 +79,9 @@ November 21 — Published my fourth essay since joining the group. Having a dead
 
   return (
     <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <header className="mast">
         <div className="brand">
           <svg viewBox="0 0 48 40" width="41" aria-hidden="true">
@@ -141,7 +140,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
           </button>
         )}
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         {review ? (
           <Reader
             {...{ year, review, entries, busy, run, playing, setPlaying }}

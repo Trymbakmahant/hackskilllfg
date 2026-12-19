@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { buildDeck, isEmptyChoice, type ShareChoice } from "@/lib/deck";
 import type { Draft } from "@/lib/reflection";
+import { api, postJson } from "./api";
 import { DownloadVideo } from "./download-video";
 import { ShareActions } from "./publish";
 import { deckSlides } from "./shared-recap";
@@ -131,18 +132,11 @@ export function ShareVideo({ year, review }: { year: number; review: Draft }) {
     setPending(true);
     setStatus("");
     try {
-      const response = await fetch("/api/stories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...source,
-          signature: share!.signature,
-          choice,
-        }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(result?.error ?? "Could not create the link.");
+      const result = await api<{ id: string }>(
+        "/api/stories",
+        postJson({ ...source, signature: share!.signature, choice }),
+        "Could not create the link.",
+      );
       setLink(result.id);
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not create the link.");

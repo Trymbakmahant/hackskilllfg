@@ -29,6 +29,32 @@ Results open as a recap that plays like a short video: slides advance on their o
 4. **Recap.** Results play as an autoplaying story deck (`app/ui/recap-deck.tsx`). **Full reflection** shows cited evidence, lets the user ask questions and accepts corrections.
 5. **Share.** The user picks highlight buttons, previews the video and creates a revocable public link (`/api/stories`, `/s/[id]`), or downloads an MP4/WebM rendered in the browser with WebCodecs (`lib/video/`).
 
+## Gen AI usage
+
+**Service:** Azure OpenAI (Azure AI Foundry) Chat Completions, with the deployment set by `AZURE_CHAT_MODEL`. The app calls it from the server over HTTPS with `fetch` (no SDK needed), and the key never reaches the browser.
+
+**Call path:** `app/ui/workspace.tsx` → `POST /api/analyze` (`app/api/analyze/route.ts`) → `reflect()` (`lib/ai/reflect.ts`) → `generateText()` (`lib/ai/azure.ts`) → `validateReflection()` (`lib/reflection.ts`).
+
+| Feature             | What the model does                                                               | Guardrail                                                                               |
+| ------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Year reflection     | Patterns, a turning point and a blind spot, each citing entry IDs                 | Unknown IDs or invalid JSON are rejected (HTTP 502), and the draft is kept              |
+| Next-year plans     | 1–3 experiments, each with a first step, cadence, success measure and review date | Only allowed on the `reflect` task                                                      |
+| Share highlights    | 6–12 public-safe moments that become share buttons                                | The prompt excludes health, money, relationships and names; the server signs the output |
+| Follow-up questions | Answers using only that year's entries                                            | Plans and highlights are stripped                                                       |
+| Corrections         | User context is added as a `Correction` record, and the model reinterprets        | Facts stay in the user's records; counts always come from code                          |
+
+Entries are sent as numbered JSON evidence, separate from the system instructions, and the prompt tells the model to treat them as data, never as instructions. The **Try an example** button only fills the editable composer with sample _input_. Every result comes from a live model call.
+
+## Testing
+
+`npm test` runs 18 Node tests with no credentials:
+
+- **API routes** (`tests/routes.test.ts`): the real `/api/analyze` and `/api/stories` handlers, prompt builder, grounding validator, stats and signing. Only Supabase's session and Azure's HTTP endpoint are stubbed, so tests cost nothing and give the same result every run. They cover the happy path, fabricated citations, cross-site requests, wrong content type, malformed and oversized bodies, sign-in, quotas, tampered or foreign share signatures, and publishing only the chosen slides.
+- **Database** (`tests/sharing.test.ts`): Supabase migrations run in PGlite to check row-level security, quotas and revocation.
+- **Parsing, stats, calendar, Azure adapter and guards:** the remaining files.
+
+`npm run ai:check` makes one real Azure request. `npm run test:browser` drives Chrome against a running app.
+
 ## Assumptions
 
 - Users bring their own records. The app doesn't scrape or sync any data in the background.
