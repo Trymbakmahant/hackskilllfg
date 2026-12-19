@@ -58,11 +58,7 @@ const unescapeIcs = (value: string) =>
 
 // Calendar exports (.ics): one entry per event starting in the chosen year, titles and dates only.
 // Recurring events count once, at their first occurrence, and are marked as repeating.
-function readCalendar(
-  text: string,
-  source: string,
-  year?: number,
-): Entry[] {
+function readCalendar(text: string, source: string, year?: number): Entry[] {
   const lines = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
   const events: {
     start?: string;
