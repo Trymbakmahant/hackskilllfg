@@ -395,7 +395,7 @@ test("My links lists published recaps and revokes one after confirmation", async
   await page.goto(origin, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "My links" }).click();
   const list = page.locator("dialog .links-list");
-  await list.getByText("2026 · Writing year").waitFor();
+  await list.getByRole("heading", { name: "Writing year" }).waitFor();
   assert.equal(await list.locator("li").count(), 2);
   await list
     .locator("li", { hasText: "Running year" })
@@ -557,4 +557,29 @@ test("calendar exports import, and private entries are flagged to the analysis",
   await page
     .getByText(/2 entries are marked private and never used for highlights/)
     .waitFor();
+});
+
+test("the logo goes home and Dashboard asks signed-out visitors to sign in first", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({ json: { account: null } }),
+  );
+  // Stop the sign-in popup before it reaches Google.
+  await page
+    .context()
+    .route("**/auth/start", (route) => route.fulfill({ body: "sign in" }));
+  await page.goto(origin, { waitUntil: "networkidle" });
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Yearmark home" })
+      .getAttribute("href"),
+    "/",
+  );
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Dashboard" }).click();
+  assert.match((await popup).url(), /\/auth\/start$/);
+  assert.equal(new URL(page.url()).pathname, "/");
 });

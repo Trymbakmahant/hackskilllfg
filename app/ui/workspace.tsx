@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowUpRight, CircleHelp, LayoutDashboard, X } from "lucide-react";
 import { type Entry, privateIds } from "@/lib/records";
 import type { Draft, ReflectionRequest } from "@/lib/reflection";
@@ -9,7 +10,8 @@ import { api, postJson } from "./api";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
 import { useAccount } from "./use-account";
-import { LinksList, MyLinks } from "./publish";
+import { DashboardView } from "./dashboard";
+import { MyLinks } from "./publish";
 
 const requestReflection = (input: ReflectionRequest) =>
   api<Draft>(
@@ -37,6 +39,22 @@ export function Workspace({
   const [playing, setPlaying] = useState(false);
   const help = useRef<HTMLDialogElement>(null);
   const confirmExample = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
+  const [toDashboard, setToDashboard] = useState(false);
+  const hasDraft = !!(notes.trim() || imports.length || review);
+
+  // Drafts live only in this tab, so leaving the page would discard them.
+  function leave(e: MouseEvent, where: string) {
+    if (
+      hasDraft &&
+      !window.confirm(`Go to ${where}? This draft will be cleared.`)
+    )
+      e.preventDefault();
+  }
+  // Signed-out visitors sign in first; the server still checks the session on /dashboard.
+  useEffect(() => {
+    if (toDashboard && auth.account) router.push("/dashboard");
+  }, [toDashboard, auth.account, router]);
 
   function loadExample() {
     confirmExample.current?.close();
@@ -85,198 +103,188 @@ November 21 — Published my fourth essay since joining the group. Having a dead
     }
   }
 
+  const composer = (
+    <Composer
+      auth={auth}
+      key={draftId}
+      {...{
+        year,
+        currentYear,
+        setYear,
+        notes,
+        setNotes,
+        imports,
+        setImports,
+        busy,
+      }}
+      analyze={(rows) => {
+        if (!auth.account) {
+          setError(
+            "After signing in, select Reflect on my year again to submit.",
+          );
+          auth.connect();
+          return;
+        }
+        void run("reflect", rows);
+      }}
+    />
+  );
+
+  const reader = review && (
+    <Reader
+      {...{ year, review, entries, busy, run, playing, setPlaying }}
+      edit={() => {
+        setImports((previous) => [
+          ...previous,
+          ...entries.filter(
+            (row) => row.source === "Correction" && !previous.includes(row),
+          ),
+        ]);
+        setReview(undefined);
+        setError("");
+        window.scrollTo(0, 0);
+      }}
+    />
+  );
+  const toast = (error || auth.authError) && (
+    <p className="error toast" role="alert">
+      {auth.authError || error}
+      <button
+        aria-label="Dismiss error"
+        onClick={() => {
+          setError("");
+          auth.setAuthError("");
+        }}
+      >
+        <X size={18} />
+      </button>
+    </p>
+  );
+  const exampleClick = () =>
+    notes.trim() || imports.length
+      ? confirmExample.current?.showModal()
+      : loadExample();
+
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="mast">
-        <div className="brand">
-          <svg viewBox="0 0 48 40" width="41" aria-hidden="true">
-            {Array.from({ length: 17 }, (_, i) => (
-              <path
-                key={i}
-                transform={`rotate(${i * 11.25 - 90} 24 26)`}
-                stroke="currentColor"
-                strokeWidth="2.8"
-                d="M24 4v17"
-              />
-            ))}
-            <path
-              d="M2 31h44M9 36h30"
-              stroke="currentColor"
-              strokeWidth="2.8"
-            />
-          </svg>
-          Yearmark
-        </div>
-        <button className="help" onClick={() => help.current?.showModal()}>
-          <CircleHelp size={17} /> How it works
-        </button>
-        {!review && (
-          <button
-            className="example"
-            disabled={busy}
-            onClick={() =>
-              notes.trim() || imports.length
-                ? confirmExample.current?.showModal()
-                : loadExample()
-            }
-          >
-            Try an example <ArrowUpRight size={17} />
-          </button>
-        )}
-        {auth.account && view === "home" && (
-          <>
-            <MyLinks />
+      {view === "dashboard" ? (
+        <DashboardView
+          email={auth.account?.email}
+          reviewing={!!review}
+          busy={busy}
+          onHelp={() => help.current?.showModal()}
+          onExample={exampleClick}
+          onLeave={(e) => leave(e, "the home page")}
+          onSignOut={auth.signOut}
+        >
+          {reader || composer}
+          {toast}
+        </DashboardView>
+      ) : (
+        <>
+          <header className="mast">
+            <Link className="brand" href="/" aria-label="Yearmark home">
+              <svg viewBox="0 0 48 40" width="41" aria-hidden="true">
+                {Array.from({ length: 17 }, (_, i) => (
+                  <path
+                    key={i}
+                    transform={`rotate(${i * 11.25 - 90} 24 26)`}
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    d="M24 4v17"
+                  />
+                ))}
+                <path
+                  d="M2 31h44M9 36h30"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                />
+              </svg>
+              Yearmark
+            </Link>
+            <button className="help" onClick={() => help.current?.showModal()}>
+              <CircleHelp size={17} /> How it works
+            </button>
+            {!review && (
+              <button
+                className="example"
+                disabled={busy}
+                onClick={() =>
+                  notes.trim() || imports.length
+                    ? confirmExample.current?.showModal()
+                    : loadExample()
+                }
+              >
+                Try an example <ArrowUpRight size={17} />
+              </button>
+            )}
+            {auth.account && <MyLinks />}
             <Link
               className="my-links"
               aria-label="Dashboard"
               href="/dashboard"
               onClick={(e) => {
-                // Drafts live only in this tab, so leaving the page would discard them.
-                if (
-                  (notes.trim() || imports.length || review) &&
-                  !window.confirm(
-                    "Open your dashboard? This draft will be cleared.",
-                  )
-                )
-                  e.preventDefault();
+                leave(e, "your dashboard");
+                if (e.defaultPrevented || auth.account) return;
+                e.preventDefault();
+                setToDashboard(true);
+                auth.connect();
               }}
             >
               <LayoutDashboard size={16} />
               Dashboard
             </Link>
-          </>
-        )}
-        {auth.account ? (
-          <button
-            className="login"
-            title={auth.account.email}
-            onClick={auth.signOut}
-          >
-            Sign out
-          </button>
-        ) : (
-          <button
-            className="login"
-            onClick={() => {
-              setError("");
-              auth.connect();
-            }}
-          >
-            <span aria-hidden="true">G</span> Sign in
-            <span className="sr"> with Google</span>
-          </button>
-        )}
-      </header>
-      <main id="main" tabIndex={-1}>
-        {review ? (
-          <Reader
-            {...{ year, review, entries, busy, run, playing, setPlaying }}
-            edit={() => {
-              setImports((previous) => [
-                ...previous,
-                ...entries.filter(
-                  (row) =>
-                    row.source === "Correction" && !previous.includes(row),
-                ),
-              ]);
-              setReview(undefined);
-              setError("");
-              window.scrollTo(0, 0);
-            }}
-          />
-        ) : (
-          <>
-            {view === "dashboard" ? (
-              <section className="hero dashboard-hero">
-                <div>
-                  <p className="hero-label">Dashboard</p>
-                  <h1>
-                    <span>{year}</span>
-                    Analyze and manage your recaps.
-                  </h1>
-                  <p>
-                    {auth.account ? `Signed in as ${auth.account.email}. ` : ""}
-                    Add entries below to analyze a year, or revoke links you no
-                    longer want public.
-                  </p>
-                </div>
-              </section>
-            ) : (
-              <section className="hero">
-                <div>
-                  <p className="hero-label">Year in review</p>
-                  <h1>
-                    <span>{year}</span>
-                    Your year, in perspective.
-                  </h1>
-                  <p>
-                    Turn notes, calendars and activity logs into a recap video
-                    you can share, with every insight traced to its source.
-                  </p>
-                </div>
-                <div className="deck-orbit" aria-hidden="true">
-                  <i />
-                  <b />
-                </div>
-              </section>
-            )}
-            <Composer
-              auth={auth}
-              key={draftId}
-              {...{
-                year,
-                currentYear,
-                setYear,
-                notes,
-                setNotes,
-                imports,
-                setImports,
-                busy,
-              }}
-              analyze={(rows) => {
-                if (!auth.account) {
-                  setError(
-                    "After signing in, select Reflect on my year again to submit.",
-                  );
-                  auth.connect();
-                  return;
-                }
-                void run("reflect", rows);
-              }}
-            />
-            {view === "dashboard" && (
-              <section
-                className="dashboard-links"
-                aria-labelledby="links-heading"
+            {auth.account ? (
+              <button
+                className="login"
+                title={auth.account.email}
+                onClick={auth.signOut}
               >
-                <h2 id="links-heading">Your published links</h2>
-                <p>
-                  Anyone with a link can watch that recap. Revoking removes it
-                  right away; copies people already saved can&apos;t be removed.
-                </p>
-                <LinksList />
-              </section>
+                Sign out
+              </button>
+            ) : (
+              <button
+                className="login"
+                onClick={() => {
+                  setError("");
+                  auth.connect();
+                }}
+              >
+                <span aria-hidden="true">G</span> Sign in
+                <span className="sr"> with Google</span>
+              </button>
             )}
-          </>
-        )}
-        {(error || auth.authError) && (
-          <p className="error toast" role="alert">
-            {auth.authError || error}
-            <button
-              aria-label="Dismiss error"
-              onClick={() => {
-                setError("");
-                auth.setAuthError("");
-              }}
-            >
-              <X size={18} />
-            </button>
-          </p>
-        )}
-      </main>
+          </header>
+          <main id="main" tabIndex={-1}>
+            {reader || (
+              <>
+                <section className="hero">
+                  <div>
+                    <p className="hero-label">Year in review</p>
+                    <h1>
+                      <span>{year}</span>
+                      Your year, in perspective.
+                    </h1>
+                    <p>
+                      Turn notes, calendars and activity logs into a recap video
+                      you can share, with every insight traced to its source.
+                    </p>
+                  </div>
+                  <div className="deck-orbit" aria-hidden="true">
+                    <i />
+                    <b />
+                  </div>
+                </section>
+                {composer}
+              </>
+            )}
+            {toast}
+          </main>
+        </>
+      )}
       <dialog ref={help}>
         <button
           className="close"
