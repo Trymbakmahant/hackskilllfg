@@ -71,3 +71,7 @@ export function isEmptyChoice(choice: ShareChoice) {
     !choice.highlights.length
   );
 }
+
+// Seconds a slide stays up when the recap plays on its own: longer text, longer slide.
+export const readingTime = (...texts: string[]) =>
+  Math.min(14000, 4500 + texts.join(" ").length * 40);

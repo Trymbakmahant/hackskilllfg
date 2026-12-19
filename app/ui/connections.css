@@ -220,3 +220,28 @@
 .share-empty {
   color: var(--muted);
 }
+.download-video {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.download-format {
+  margin: 0;
+  gap: 6px;
+}
+.download-format button {
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+}
+.download-format button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.deck .download-video [role="alert"] {
+  color: inherit;
+  font-size: 13px;
+}

@@ -13,6 +13,7 @@ import {
   summarySlide,
   totalSlide,
 } from "./slides";
+import { DownloadVideo } from "./download-video";
 import { StoryPlayer } from "./story-player";
 
 export function deckSlides(deck: Deck, actions: React.ReactNode) {
@@ -68,9 +69,12 @@ export function SharedRecap({ deck }: { deck: Deck }) {
     () =>
       deckSlides(
         deck,
-        <Link className="deck-solid" href="/">
-          Make your own recap
-        </Link>,
+        <>
+          <Link className="deck-solid" href="/">
+            Make your own recap
+          </Link>
+          <DownloadVideo deck={deck} compact />
+        </>,
       ),
     [deck],
   );

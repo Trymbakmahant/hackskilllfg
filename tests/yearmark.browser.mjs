@@ -288,3 +288,64 @@ test("the recap plays like a video: slides advance on their own and pause", asyn
   await page.waitForTimeout(6000);
   assert.equal(await label.innerText(), paused);
 });
+
+test("Download video saves a real MP4 of the chosen highlights", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(8000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  await page.route("**/api/analyze", (route) =>
+    route.fulfill({
+      json: {
+        title: "Short year",
+        sections: [],
+        actions: [],
+        highlights: [
+          {
+            label: "Launch",
+            title: "Shipped in March",
+            detail: "One release.",
+            refs: [1],
+          },
+        ],
+        uncertainty: "Sparse.",
+        share: {
+          total: 1,
+          months: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          signature: "s",
+        },
+      },
+    }),
+  );
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page.getByRole("textbox").fill("2026-03-02 · Kickoff");
+  await page.getByRole("button", { name: /Reflect on my year/ }).click();
+  await page.getByRole("button", { name: "Close recap" }).click();
+  await page.getByRole("button", { name: "Share video", exact: true }).click();
+  const download = page.getByRole("button", { name: "Download video" });
+  assert.equal(await download.isDisabled(), true);
+  await page.getByRole("button", { name: "Launch" }).click();
+  await page.getByRole("button", { name: "Landscape 16:9" }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download", { timeout: 120000 }),
+    download.click(),
+  ]);
+  assert.equal(file.suggestedFilename(), "yearmark-2026-landscape.mp4");
+  const bytes = await new Promise((resolve, reject) => {
+    file.createReadStream().then((stream) => {
+      const chunks = [];
+      stream
+        .on("data", (c) => chunks.push(c))
+        .on("end", () => resolve(Buffer.concat(chunks)))
+        .on("error", reject);
+    }, reject);
+  });
+  assert.equal(bytes.subarray(4, 8).toString(), "ftyp");
+  assert.ok(bytes.length > 50_000, `video is ${bytes.length} bytes`);
+});

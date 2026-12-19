@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { readingTime } from "@/lib/deck";
 import { monthNames } from "@/lib/stats";
 
 export type Tone = "blue" | "white" | "black" | "grey";
@@ -10,9 +11,6 @@ export type Slide = {
   duration: number;
 };
 
-// Give readers time for longer text when the recap plays on its own.
-const readingTime = (...texts: string[]) =>
-  Math.min(14000, 4500 + texts.join(" ").length * 40);
 const tones: Tone[] = ["white", "grey", "blue", "black"];
 export const toneAt = (i: number) => tones[i % tones.length]!;
 const peakOf = (months: number[]) => {

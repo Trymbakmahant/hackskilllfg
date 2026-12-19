@@ -4,7 +4,7 @@ Paste journal entries (one per line) or add CSV, Markdown and text files. Choose
 
 Results open as a recap that plays like a short video: slides advance on their own, with pause, Back and Next. Counts come from your records in code; insights and plans come from Azure. Open **Full reflection** to inspect evidence, ask questions or add a correction, which regenerates the recap.
 
-**Share video** shows buttons for the highlights Azure suggested from your entries, plus Year in numbers, Busiest month and Plans. Pick any, preview the video, then create a link. The public page plays the video, and posted links show a cover image. Entries, citations and the full reflection are never published.
+**Share video** shows buttons for the highlights Azure suggested from your entries, plus Year in numbers, Busiest month and Plans. Pick any, preview the video, then create a link. The public page plays the video, and posted links show a cover image. **Download video** renders the same slides to an MP4 (vertical 9:16 or landscape 16:9) in the browser with WebCodecs, falling back to WebM where H.264 encoding isn't available. Viewers of a public link can download it too. Entries, citations and the full reflection are never published.
 
 Use Node.js 22.12+ and npm:
 

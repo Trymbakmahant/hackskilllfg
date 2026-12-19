@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { buildDeck, isEmptyChoice, type ShareChoice } from "@/lib/deck";
 import type { Draft } from "@/lib/reflection";
+import { DownloadVideo } from "./download-video";
 import { ShareActions } from "./publish";
 import { deckSlides } from "./shared-recap";
 import { peakLabel } from "./slides";
@@ -196,6 +197,7 @@ export function ShareVideo({ year, review }: { year: number; review: Draft }) {
         >
           <Play size={16} /> Preview video
         </button>
+        <DownloadVideo deck={deck} disabled={empty} />
         {!link && (
           <button className="cta" disabled={empty || pending} onClick={publish}>
             <Link2 size={16} />{" "}
