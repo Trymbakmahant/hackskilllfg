@@ -13,6 +13,16 @@ npm run dev
 
 Open http://localhost:3000. Run `npm run check` for types, lint and formatting, then `npm run build` for a production build.
 
+## Google, Calendar and Supabase
+
+1. Set the two `NEXT_PUBLIC_SUPABASE_*` values from `.env.example` locally and in Vercel. Use your publishable key, not a service role key. Apply `supabase/migrations/20261219000100_shared_recaps.sql` once in the Supabase SQL editor.
+2. Enable Google in Supabase Auth. Put the Google OAuth client ID and secret in the provider settings, not in client-side code. Register the Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback` with the Google web client. Allow `http://localhost:3000/auth/callback` and `https://<your-production-host>/auth/callback` under Supabase Auth redirect URLs.
+3. In the same Google Cloud project enable **Google Calendar API**, add `https://www.googleapis.com/auth/calendar.events.readonly` under Google Auth Platform > Data Access, and add testers if the consent screen is in testing. Google may require verification for public use. Redeploy after environment changes.
+4. Allow sign-in pop-ups. Sign in for analysis, then click **Google Calendar** for separate consent. Select events from your primary calendar; only dates and titles from your selection enter the editor. Reconnect when Google access expires. Calendar is read-only; no offline sync.
+5. **Share story** starts with nothing selected. Generate a draft and choose **Publish a link** to review the exact public text. Confirm to store the year, title and body in Supabase. The owner can list or revoke snapshots under **My links**. Anyone with the link can read it without signing in. Changes to a draft do not update earlier snapshots. Revoking cannot remove copies or social previews already saved.
+
+Use the deployed site when creating links for others. A localhost link is local to the person opening it. Social buttons open a composer or system share sheet; they never auto-post.
+
 ## Azure setup
 
 `npm test` exercises the server-side client with a stub and needs no credentials. To check a real deployment, set the variables from `.env.example` in `.env.local`. Use your own Azure resource URL and the exact deployment name. Keep the key server-side.
@@ -21,6 +31,6 @@ Open http://localhost:3000. Run `npm run check` for types, lint and formatting, 
 
 ## Data and deployment
 
-Text and CSV parsing happen in the browser. Exact duplicates are skipped. `POST /api/analyze` validates up to 200 entries and 24,000 characters before calling Azure. Source IDs are checked against the submitted records; that does not guarantee that the interpretation is correct. When the model is unavailable, the editor keeps the draft for retry. No database is used. Refreshing clears the workspace.
+Text and CSV parsing happen in the browser. Exact duplicates are skipped. `POST /api/analyze` validates up to 200 entries and 24,000 characters before calling Azure. Source IDs are checked against the submitted records; that does not guarantee that the interpretation is correct. When the model is unavailable, the editor keeps the draft for retry. Refreshing clears the workspace, not published links.
 
-Analysis and questions send the submitted text to Azure, including data not approved for sharing. Remove sensitive content first. The route has no authentication and uses only a per-instance burst limit. Configure provider quotas and deployment access controls before public use.
+Analysis and questions send the submitted text to Azure, including data not approved for sharing. Remove sensitive content first. The route checks Supabase authentication and applies a per-instance burst limit. Configure provider quotas before public use.

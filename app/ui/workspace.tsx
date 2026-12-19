@@ -7,6 +7,7 @@ import type { Reflection, ReflectionRequest } from "@/lib/reflection";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
 import { useAccount } from "./use-account";
+import { MyLinks } from "./publish";
 
 async function requestReflection(
   input: ReflectionRequest,
@@ -118,6 +119,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
             Try an example <ArrowUpRight size={17} />
           </button>
         )}
+        {auth.account && <MyLinks />}
         {auth.account ? (
           <button
             className="login"
@@ -183,7 +185,16 @@ November 21 — Published my fourth essay since joining the group. Having a dead
                 setImports,
                 busy,
               }}
-              analyze={(rows) => run("reflect", rows)}
+              analyze={(rows) => {
+                if (!auth.account) {
+                  setError(
+                    "After signing in, select Reflect on my year again to submit.",
+                  );
+                  auth.connect();
+                  return;
+                }
+                void run("reflect", rows);
+              }}
             />
           </>
         )}
@@ -224,7 +235,8 @@ November 21 — Published my fourth essay since joining the group. Having a dead
           </li>
           <li>
             <b>Choose what to share.</b> Only selected records go into a
-            separate story request. You decide whether to export it.
+            separate story request. Export it or create a public link. Published
+            snapshots stay visible until you revoke them under My links.
           </li>
         </ol>
         <p>

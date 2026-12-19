@@ -1,3 +1,78 @@
+.my-links {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.share-actions,
+.saved,
+.publish {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.share-actions a {
+  color: var(--accent);
+  font-size: 14px;
+}
+.share-actions .row {
+  gap: 14px;
+}
+.share-actions .row button {
+  font-size: 14px;
+}
+.share-actions > a {
+  display: block;
+  background: var(--paper);
+  padding: 12px;
+  border-radius: 10px;
+}
+.saved {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.publish dialog {
+  min-width: min(92vw, 600px);
+}
+.publish .cta {
+  margin-top: 20px;
+}
+.shared-page {
+  padding: 8vh 5vw;
+  min-height: 100svh;
+}
+.shared-page article {
+  padding: clamp(24px, 6vw, 72px);
+  width: min(740px, 100%);
+  margin: auto;
+  background: #fffefa;
+  box-shadow: 0 16px 46px #5949261c;
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+}
+.shared-page .brand {
+  text-decoration: none;
+  color: var(--ink);
+}
+.shared-page .eyebrow {
+  margin: 48px 0 14px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 13px;
+}
+.shared-page h1 {
+  font-size: clamp(38px, 5vw, 64px);
+}
+.published-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 20px/1.65 var(--serif);
+  margin: 28px 0;
+}
+@media (max-width: 740px) {
+  .mast .my-links {
+    font-size: 0;
+    gap: 0;
+  }
+}
 .mast .login {
   font-size: 14px;
   padding: 11px 17px;

@@ -2,6 +2,54 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright-core";
 
+const origin = process.env.BASE_URL ?? "http://localhost:3000";
+
+test("signed-out clients cannot analyze, import events or manage public links", async () => {
+  for (const [path, method] of [
+    ["calendar", "POST"],
+    ["analyze", "POST"],
+    ["stories", "GET"],
+    ["stories", "POST"],
+    ["stories", "DELETE"],
+  ]) {
+    const response = await fetch(`${origin}/api/${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+    });
+    assert.equal(response.status, 401, path);
+  }
+});
+
+test("only the selected event is added to the journal", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  await page.route("**/api/calendar", (route) =>
+    route.fulfill({
+      json: {
+        entries: [
+          { source: "Google Calendar", text: "Conference" },
+          { source: "Google Calendar", text: "Personal appointment" },
+        ],
+      },
+    }),
+  );
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page.getByText("Google Calendar", { exact: true }).click();
+  await page.getByRole("checkbox", { name: "Conference" }).check();
+  await page.getByText("Add 1 selected").click();
+  await page.getByText("Review 1 imported entries").click();
+  const entries = await page.locator(".imported").innerText();
+  assert.match(entries, /Conference/);
+  assert.doesNotMatch(entries, /Personal appointment/);
+});
+
 test("review a CSV, challenge it, verify evidence and exclude private records", async (t) => {
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
@@ -10,6 +58,18 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
     viewport: { width: 390, height: 844 },
   });
   page.setDefaultTimeout(6000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  let snapshot;
+  await page.route("**/api/stories", (route) => {
+    snapshot = route.request().postDataJSON();
+    return route.fulfill({
+      json: { id: "4b71a22e-9dca-4003-8747-c9294a2f4707" },
+    });
+  });
   const requests = [];
   await page.route("**/api/analyze", async (route) => {
     const input = route.request().postDataJSON();
@@ -64,6 +124,15 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
   await button("Write story from 1 selected").click();
   await page.getByText("Download story").waitFor();
   assert.deepEqual(requests.at(-1).entries, ["Month: May | Event: Release"]);
+  await button("Publish a link").click();
+  assert.equal(snapshot, undefined);
+  await button("Create public link").click();
+  await page.getByText("Copy link").waitFor();
+  assert.deepEqual(snapshot, {
+    year: requests[0].year,
+    title: "publish",
+    body: "Review the release.",
+  });
   await choice.uncheck();
   assert.equal(await page.getByText("Download story").count(), 0);
 });

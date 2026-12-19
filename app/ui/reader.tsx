@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Download } from "lucide-react";
 import type { Entry } from "@/lib/records";
 import type { Reflection } from "@/lib/reflection";
 import type { Run } from "./workspace";
+import { Publish } from "./publish";
 
 function Passages({
   items,
@@ -38,10 +39,12 @@ function Passages({
 }
 
 function Story({
+  year,
   entries,
   run,
   busy,
 }: {
+  year: number;
   entries: Entry[];
   run: Run;
   busy: boolean;
@@ -93,13 +96,21 @@ function Story({
           <Passages items={draft.sections} entries={chosen} />
           <p>{draft.uncertainty}</p>
           {!!draft.sections.length && (
-            <a
-              className="cta"
-              download="yearmark.txt"
-              href={`data:text/plain;charset=utf-8,${encodeURIComponent(text ?? "")}`}
-            >
-              <Download size={16} /> Download story
-            </a>
+            <>
+              <a
+                className="cta"
+                download="yearmark.txt"
+                href={`data:text/plain;charset=utf-8,${encodeURIComponent(text ?? "")}`}
+              >
+                <Download size={16} /> Download story
+              </a>
+              <Publish
+                key={JSON.stringify(draft)}
+                year={year}
+                title={draft.title}
+                body={draft.sections.map((s) => s.body).join("\n\n")}
+              />
+            </>
           )}
         </div>
       )}
@@ -218,7 +229,7 @@ export function Reader({
           )}
         </>
       )}
-      {tab === "Share story" && <Story {...{ entries, busy, run }} />}
+      {tab === "Share story" && <Story {...{ year, entries, busy, run }} />}
     </fieldset>
   );
 }
