@@ -6,6 +6,37 @@ Results open as a recap that plays like a short video: slides advance on their o
 
 **Share video** shows buttons for the highlights Azure suggested from your entries, plus Year in numbers, Busiest month and Plans. Pick any, preview the video, then create a link. The public page plays the video, and posted links show a cover image. **Download video** renders the same slides to an MP4 (vertical 9:16 or landscape 16:9) in the browser with WebCodecs, falling back to WebM where H.264 encoding isn't available. Viewers of a public link can download it too. Entries, citations and the full reflection are never published.
 
+## Chosen vertical
+
+**Personal productivity and self-reflection assistant.** Yearmark is for someone who wants to look back on their year, using journal notes, exported spreadsheets or calendar events, and get an honest review backed by evidence, plus concrete plans for next year. They can also share a polished recap without exposing private entries.
+
+## Approach and logic
+
+- **Facts from code, interpretation from AI.** Counts, busiest month, gaps and sources are computed in code from the records (`lib/stats.ts`). The model only interprets, so it can't invent numbers.
+- **Grounded answers.** Each entry gets an integer ID. Every section, plan and highlight the model returns must cite IDs, and `lib/reflection.ts` rejects unknown citations and invalid structures. When the evidence is thin, the model has to say what is missing (`uncertainty`) instead of guessing.
+- **Decisions based on context.** The assistant adapts to what the user gives it:
+  - entries tagged as planned or scheduled are described as "planned", never "attended" or "shipped";
+  - user corrections are treated as first-person context, so the reflection is reconsidered and regenerated;
+  - follow-up questions get answers limited to that year's entries, with no plans;
+  - shareable highlights leave out health, money, relationships, names and other private details.
+- **Privacy by design.** Parsing happens in the browser. Calendar access is opt-in and read-only. Only the slides the user picks are published, signed by the server so a link can't host arbitrary text.
+
+## How the solution works
+
+1. **Input.** Paste entries, upload CSV, Markdown or text files (try `tests/fixtures/sample-2026.csv`), or sign in with Google and select Calendar events. The browser parses them and removes exact duplicates (`lib/records.ts`, `lib/calendar.ts`).
+2. **Analyze.** `POST /api/analyze` checks Supabase auth, the origin, body size and the per-user quota, validates the entries with Zod, and calls Azure OpenAI from the server only (`lib/ai/azure.ts`, `lib/ai/reflect.ts`).
+3. **Validate and sign.** The response is validated against the submitted records. Counts from code are combined with the AI output and HMAC-signed for the account and year (`lib/share-signature.ts`).
+4. **Recap.** Results play as an autoplaying story deck (`app/ui/recap-deck.tsx`). **Full reflection** shows cited evidence, lets the user ask questions and accepts corrections.
+5. **Share.** The user picks highlight buttons, previews the video and creates a revocable public link (`/api/stories`, `/s/[id]`), or downloads an MP4/WebM rendered in the browser with WebCodecs (`lib/video/`).
+
+## Assumptions
+
+- Users bring their own records. The app doesn't scrape or sync any data in the background.
+- Entries are short and text-based: up to 200 entries and 24,000 characters per analysis.
+- Dates are ISO (`YYYY-MM-DD`) or month names. Undated entries count toward totals but not toward months.
+- An Azure OpenAI chat deployment, a Supabase project (with Google auth for sign-in and Calendar) and a `STORY_SIGNING_SECRET` are available. Without Azure, the editor keeps the draft for retry.
+- AI interpretations can still be wrong even when cited. Users review them, and only they decide what gets published.
+
 Use Node.js 22.12+ and npm:
 
 ```sh
