@@ -39,7 +39,7 @@ export async function GET() {
     const auth = await requireUser(signIn);
     const { data, error } = await auth.client
       .from("shared_recaps")
-      .select("id,title,year")
+      .select("id,title,year,created_at")
       .eq("owner_id", auth.user.id)
       .order("created_at", { ascending: false });
     if (error) throw unavailable();

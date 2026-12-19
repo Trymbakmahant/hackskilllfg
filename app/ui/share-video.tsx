@@ -138,6 +138,7 @@ export function ShareVideo({ year, review }: { year: number; review: Draft }) {
         "Could not create the link.",
       );
       setLink(result.id);
+      window.dispatchEvent(new Event("yearmark-published"));
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not create the link.");
     } finally {

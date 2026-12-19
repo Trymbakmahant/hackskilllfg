@@ -349,3 +349,63 @@ test("Download video saves a real MP4 of the chosen highlights", async (t) => {
   assert.equal(bytes.subarray(4, 8).toString(), "ftyp");
   assert.ok(bytes.length > 50_000, `video is ${bytes.length} bytes`);
 });
+
+test("the dashboard is only served to signed-in users", async () => {
+  const response = await fetch(`${origin}/dashboard`, { redirect: "manual" });
+  assert.equal(response.status, 307);
+  assert.equal(new URL(response.headers.get("location"), origin).pathname, "/");
+});
+
+test("My links lists published recaps and revokes one after confirmation", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  let links = [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      year: 2026,
+      title: "Writing year",
+      created_at: "2026-12-01T10:00:00Z",
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      year: 2025,
+      title: "Running year",
+      created_at: "2025-12-20T10:00:00Z",
+    },
+  ];
+  const deleted = [];
+  await page.route("**/api/stories**", (route) => {
+    const request = route.request();
+    if (request.method() === "DELETE") {
+      const id = new URL(request.url()).searchParams.get("id");
+      deleted.push(id);
+      links = links.filter((l) => l.id !== id);
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ json: links });
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "My links" }).click();
+  const list = page.locator("dialog .links-list");
+  await list.getByText("2026 · Writing year").waitFor();
+  assert.equal(await list.locator("li").count(), 2);
+  await list
+    .locator("li", { hasText: "Running year" })
+    .getByRole("button", { name: "Revoke link" })
+    .click();
+  await page.getByText("1 live link.").waitFor({ state: "attached" });
+  assert.deepEqual(deleted, ["22222222-2222-4222-8222-222222222222"]);
+  assert.equal(await list.locator("li").count(), 1);
+  assert.equal(
+    await page.getByRole("link", { name: "Dashboard" }).getAttribute("href"),
+    "/dashboard",
+  );
+});

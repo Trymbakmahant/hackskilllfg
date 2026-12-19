@@ -28,6 +28,7 @@ Results open as a recap that plays like a short video: slides advance on their o
 3. **Validate and sign.** The response is validated against the submitted records. Counts from code are combined with the AI output and HMAC-signed for the account and year (`lib/share-signature.ts`).
 4. **Recap.** Results play as an autoplaying story deck (`app/ui/recap-deck.tsx`). **Full reflection** shows cited evidence, lets the user ask questions and accepts corrections.
 5. **Share.** The user picks highlight buttons, previews the video and creates a revocable public link (`/api/stories`, `/s/[id]`), or downloads an MP4/WebM rendered in the browser with WebCodecs (`lib/video/`).
+6. **Dashboard.** Signed-in users get `/dashboard`, checked on the server, where they can analyze a new year with the same composer and list, copy, share or revoke every link they've published. Revoking deletes the snapshot and the public page stops working right away.
 
 ## Gen AI usage
 

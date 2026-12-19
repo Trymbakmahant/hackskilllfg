@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowUpRight, CircleHelp, X } from "lucide-react";
+import { ArrowUpRight, CircleHelp, LayoutDashboard, X } from "lucide-react";
 import type { Entry } from "@/lib/records";
 import type { Draft, ReflectionRequest } from "@/lib/reflection";
 import { api, postJson } from "./api";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
 import { useAccount } from "./use-account";
-import { MyLinks } from "./publish";
+import { LinksList, MyLinks } from "./publish";
 
 const requestReflection = (input: ReflectionRequest) =>
   api<Draft>(
@@ -17,7 +18,13 @@ const requestReflection = (input: ReflectionRequest) =>
     "The server didn't respond. Your entries are still here. Please retry.",
   );
 
-export function Workspace({ currentYear }: { currentYear: number }) {
+export function Workspace({
+  currentYear,
+  view = "home",
+}: {
+  currentYear: number;
+  view?: "home" | "dashboard";
+}) {
   const auth = useAccount();
   const [year, setYear] = useState(currentYear);
   const [notes, setNotes] = useState("");
@@ -118,7 +125,29 @@ November 21 — Published my fourth essay since joining the group. Having a dead
             Try an example <ArrowUpRight size={17} />
           </button>
         )}
-        {auth.account && <MyLinks />}
+        {auth.account && view === "home" && (
+          <>
+            <MyLinks />
+            <Link
+              className="my-links"
+              aria-label="Dashboard"
+              href="/dashboard"
+              onClick={(e) => {
+                // Drafts live only in this tab, so leaving the page would discard them.
+                if (
+                  (notes.trim() || imports.length || review) &&
+                  !window.confirm(
+                    "Open your dashboard? This draft will be cleared.",
+                  )
+                )
+                  e.preventDefault();
+              }}
+            >
+              <LayoutDashboard size={16} />
+              Dashboard
+            </Link>
+          </>
+        )}
         {auth.account ? (
           <button
             className="login"
@@ -159,23 +188,40 @@ November 21 — Published my fourth essay since joining the group. Having a dead
           />
         ) : (
           <>
-            <section className="hero">
-              <div>
-                <p className="hero-label">Year in review</p>
-                <h1>
-                  <span>{year}</span>
-                  Your year, in perspective.
-                </h1>
-                <p>
-                  Turn notes, calendars and activity logs into a recap video you
-                  can share, with every insight traced to its source.
-                </p>
-              </div>
-              <div className="deck-orbit" aria-hidden="true">
-                <i />
-                <b />
-              </div>
-            </section>
+            {view === "dashboard" ? (
+              <section className="hero dashboard-hero">
+                <div>
+                  <p className="hero-label">Dashboard</p>
+                  <h1>
+                    <span>{year}</span>
+                    Analyze and manage your recaps.
+                  </h1>
+                  <p>
+                    {auth.account ? `Signed in as ${auth.account.email}. ` : ""}
+                    Add entries below to analyze a year, or revoke links you no
+                    longer want public.
+                  </p>
+                </div>
+              </section>
+            ) : (
+              <section className="hero">
+                <div>
+                  <p className="hero-label">Year in review</p>
+                  <h1>
+                    <span>{year}</span>
+                    Your year, in perspective.
+                  </h1>
+                  <p>
+                    Turn notes, calendars and activity logs into a recap video
+                    you can share, with every insight traced to its source.
+                  </p>
+                </div>
+                <div className="deck-orbit" aria-hidden="true">
+                  <i />
+                  <b />
+                </div>
+              </section>
+            )}
             <Composer
               auth={auth}
               key={draftId}
@@ -200,6 +246,19 @@ November 21 — Published my fourth essay since joining the group. Having a dead
                 void run("reflect", rows);
               }}
             />
+            {view === "dashboard" && (
+              <section
+                className="dashboard-links"
+                aria-labelledby="links-heading"
+              >
+                <h2 id="links-heading">Your published links</h2>
+                <p>
+                  Anyone with a link can watch that recap. Revoking removes it
+                  right away; copies people already saved can&apos;t be removed.
+                </p>
+                <LinksList />
+              </section>
+            )}
           </>
         )}
         {(error || auth.authError) && (

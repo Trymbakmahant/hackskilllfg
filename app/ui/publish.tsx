@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Link2, Share2, X } from "lucide-react";
 import { api } from "./api";
 
-type Story = { id: string; year: number; title: string };
+type Story = { id: string; year: number; title: string; created_at?: string };
 
 const stories = <T,>(options?: RequestInit, id = "") =>
   api<T>(
@@ -102,25 +102,77 @@ export function ShareActions({
   );
 }
 
-export function MyLinks() {
-  const dialog = useRef<HTMLDialogElement>(null);
+// Links change elsewhere on the page (publish, revoke), so the list refetches on these events.
+const linkEvents = ["yearmark-published", "yearmark-revoked"];
+
+export function LinksList() {
   const [list, setList] = useState<Story[]>([]);
-  const [status, setStatus] = useState("");
-  async function open() {
-    dialog.current?.showModal();
-    setList([]);
-    setStatus("Loading...");
+  const [status, setStatus] = useState("Loading your links...");
+  const refresh = useCallback(async () => {
     try {
-      const data = await stories<Story[]>();
-      setList(data);
+      setList(await stories<Story[]>());
       setStatus("");
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not fetch links.");
     }
-  }
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(refresh, 0);
+    for (const name of linkEvents) window.addEventListener(name, refresh);
+    return () => {
+      clearTimeout(timer);
+      for (const name of linkEvents) window.removeEventListener(name, refresh);
+    };
+  }, [refresh]);
   return (
     <>
-      <button className="my-links" aria-label="My links" onClick={open}>
+      <p role="status" className={status ? "" : "sr"}>
+        {status ||
+          `${list.length} live ${list.length === 1 ? "link" : "links"}.`}
+      </p>
+      {!status && !list.length && (
+        <p>No published recaps yet. Analyze your year, then create a link.</p>
+      )}
+      <ul className="links-list">
+        {list.map((story) => (
+          <li className="saved" key={story.id}>
+            <b>
+              {story.year} · {story.title}
+            </b>
+            {story.created_at && (
+              <small>
+                Published{" "}
+                <time dateTime={story.created_at}>
+                  {new Date(story.created_at).toLocaleDateString()}
+                </time>
+              </small>
+            )}
+            <ShareActions
+              {...story}
+              removed={() =>
+                setList((previous) => previous.filter((s) => s.id !== story.id))
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function MyLinks() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(0);
+  return (
+    <>
+      <button
+        className="my-links"
+        aria-label="My links"
+        onClick={() => {
+          setOpened((n) => n + 1);
+          dialog.current?.showModal();
+        }}
+      >
         <Link2 size={16} />
         My links
       </button>
@@ -133,24 +185,7 @@ export function MyLinks() {
           <X />
         </button>
         <h2>My links</h2>
-        {status ? (
-          <p role="status">{status}</p>
-        ) : (
-          !list.length && <p>No published stories.</p>
-        )}
-        {list.map((story) => (
-          <div className="saved" key={story.id}>
-            <b>
-              {story.year} · {story.title}
-            </b>
-            <ShareActions
-              {...story}
-              removed={() =>
-                setList((previous) => previous.filter((s) => s.id !== story.id))
-              }
-            />
-          </div>
-        ))}
+        {opened > 0 && <LinksList key={opened} />}
       </dialog>
     </>
   );
