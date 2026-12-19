@@ -44,14 +44,33 @@ summary {
   display: block;
   font-size: 14px;
 }
+/* Stays docked at the bottom while the reflection scrolls, so asking or correcting is always at hand. */
 .prompt {
-  margin-top: 24px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 24px -12px 0;
+  padding: 16px;
+  max-height: 70svh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: white;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 30px #0d3a8a1f;
+}
+.reader .prompt h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.prompt > p {
+  color: var(--muted);
+  font-size: 14px;
 }
 .prompt textarea {
-  margin-top: 16px;
+  min-height: 64px;
+  margin-top: 12px;
   padding: 16px;
   background: white;
-  min-height: 100px;
   border: 1px solid var(--line);
   border-radius: 12px;
 }
