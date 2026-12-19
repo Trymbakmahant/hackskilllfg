@@ -583,3 +583,47 @@ test("the logo goes home and Dashboard asks signed-out visitors to sign in first
   assert.match((await popup).url(), /\/auth\/start$/);
   assert.equal(new URL(page.url()).pathname, "/");
 });
+
+test("signing in opens the dashboard, unless that would discard an unsent draft", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  for (const draft of [false, true]) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(6000);
+    let signedIn = false;
+    await page.route("**/api/account", (route) =>
+      route.fulfill({
+        json: {
+          account: signedIn ? { id: "fixture", email: "a@example.org" } : null,
+        },
+      }),
+    );
+    await page
+      .context()
+      .route("**/auth/start", (route) => route.fulfill({ body: "sign in" }));
+    await page.goto(origin, { waitUntil: "networkidle" });
+    if (draft)
+      await page.locator("#journal").fill("2026-03-01 Started a draft");
+    const popup = page.waitForEvent("popup");
+    await page.getByRole("button", { name: "Sign in with Google" }).click();
+    await (await popup).close();
+    signedIn = true;
+    const visited = [];
+    page.on("request", (r) => visited.push(new URL(r.url()).pathname));
+    // What /auth/complete broadcasts once Google sign-in finishes.
+    await page.evaluate(() => {
+      const channel = new BroadcastChannel("yearmark-auth");
+      channel.postMessage("connected");
+      channel.close();
+    });
+    await page.getByRole("button", { name: "Sign out" }).waitFor();
+    await page.waitForTimeout(800);
+    assert.equal(visited.includes("/dashboard"), !draft);
+    if (draft)
+      assert.equal(
+        await page.locator("#journal").inputValue(),
+        "2026-03-01 Started a draft",
+      );
+    await page.close();
+  }
+});

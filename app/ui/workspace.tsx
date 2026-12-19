@@ -40,7 +40,9 @@ export function Workspace({
   const help = useRef<HTMLDialogElement>(null);
   const confirmExample = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const [toDashboard, setToDashboard] = useState(false);
+  // Where to go once sign-in completes: "always" after the Dashboard button (the user already
+  // agreed to leave any draft), "ifClean" after Sign in so an unsent draft is never discarded.
+  const afterSignIn = useRef<"" | "ifClean" | "always">("");
   const hasDraft = !!(notes.trim() || imports.length || review);
 
   // Drafts live only in this tab, so leaving the page would discard them.
@@ -51,10 +53,13 @@ export function Workspace({
     )
       e.preventDefault();
   }
-  // Signed-out visitors sign in first; the server still checks the session on /dashboard.
+  // Checked once when the account appears; the server still checks the session on /dashboard.
   useEffect(() => {
-    if (toDashboard && auth.account) router.push("/dashboard");
-  }, [toDashboard, auth.account, router]);
+    if (!auth.account || !afterSignIn.current) return;
+    const go = afterSignIn.current === "always" || !hasDraft;
+    afterSignIn.current = "";
+    if (go) router.push("/dashboard");
+  }, [auth.account, hasDraft, router]);
 
   function loadExample() {
     confirmExample.current?.close();
@@ -119,6 +124,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
       }}
       analyze={(rows) => {
         if (!auth.account) {
+          afterSignIn.current = "";
           setError(
             "After signing in, select Reflect on my year again to submit.",
           );
@@ -230,7 +236,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
                 leave(e, "your dashboard");
                 if (e.defaultPrevented || auth.account) return;
                 e.preventDefault();
-                setToDashboard(true);
+                afterSignIn.current = "always";
                 auth.connect();
               }}
             >
@@ -250,6 +256,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
                 className="login"
                 onClick={() => {
                   setError("");
+                  afterSignIn.current = "ifClean";
                   auth.connect();
                 }}
               >
