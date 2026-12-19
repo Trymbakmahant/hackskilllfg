@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowUpRight, CircleHelp, LayoutDashboard, X } from "lucide-react";
-import type { Entry } from "@/lib/records";
+import { type Entry, privateIds } from "@/lib/records";
 import type { Draft, ReflectionRequest } from "@/lib/reflection";
 import { api, postJson } from "./api";
 import { Composer } from "./composer";
@@ -64,6 +64,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
         task,
         year,
         entries: records.map((r) => r.text),
+        private: privateIds(records),
         question,
       });
       if (task === "reflect") {

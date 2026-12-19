@@ -7,6 +7,7 @@ import {
   ChevronDown,
   FilePlus2,
   LockKeyhole,
+  LockKeyholeOpen,
   Paperclip,
   PenLine,
   Sparkles,
@@ -52,6 +53,7 @@ export function Composer({
   const rows = uniqueEntries(raw);
   const duplicates = raw.length - rows.length;
   const issue = inputProblem(rows);
+  const privateCount = rows.filter((row) => row.private).length;
   async function addFiles(files: File[]) {
     if (!files.length || reading || busy) return;
     setReading(true);
@@ -59,14 +61,16 @@ export function Composer({
     try {
       if (
         files.length > 5 ||
-        files.some((f) => f.size > 100000 || !/\.(csv|txt|md)$/i.test(f.name))
+        files.some(
+          (f) => f.size > 500000 || !/\.(csv|txt|md|ics)$/i.test(f.name),
+        )
       )
         throw new Error(
-          "Add up to five CSV, TXT or MD files at a time, 100 KB each.",
+          "Add up to five CSV, TXT, MD or ICS files at a time, 500 KB each.",
         );
       const items = (
         await Promise.all(
-          files.map(async (f) => readEntries(await f.text(), f.name)),
+          files.map(async (f) => readEntries(await f.text(), f.name, year)),
         )
       ).flat();
       if (!items.length)
@@ -123,7 +127,7 @@ export function Composer({
           type="file"
           multiple
           hidden
-          accept=".txt,.md,.csv"
+          accept=".txt,.md,.csv,.ics"
           ref={file}
           onChange={(e) => {
             void addFiles(Array.from(e.target.files ?? []));
@@ -134,7 +138,10 @@ export function Composer({
           <button className="drop" onClick={() => file.current?.click()}>
             <FilePlus2 />
             Drop files here or browse
-            <small>CSV with headers, TXT or Markdown · 100 KB per file</small>
+            <small>
+              CSV with headers, TXT, Markdown or a calendar export (.ics) · 500
+              KB per file
+            </small>
           </button>
         ) : (
           <textarea
@@ -146,17 +153,39 @@ export function Composer({
               setNotes(e.target.value);
               setWarning("");
             }}
-            placeholder="What happened this year? Paste notes, milestones, or reflections here..."
+            placeholder={
+              "What happened this year? Paste notes, milestones, or reflections here...\nStart a line with private: to keep it out of anything you share."
+            }
           />
         )}
         {!!imports.length && (
           <details className="imported">
             <summary>Review {imports.length} imported entries</summary>
             {imports.map((item, i) => (
-              <div key={i}>
+              <div key={i} data-private={!!item.private}>
                 <span>
                   <b>{item.source}</b> {item.text}
                 </span>
+                <button
+                  aria-pressed={!!item.private}
+                  aria-label={`Keep ${item.source} private`}
+                  title="Private entries never appear in shared videos"
+                  onClick={() =>
+                    setImports(
+                      imports.map((row, j) =>
+                        j === i ? { ...row, private: !row.private } : row,
+                      ),
+                    )
+                  }
+                >
+                  {item.private ? (
+                    <>
+                      <LockKeyhole size={16} /> Private
+                    </>
+                  ) : (
+                    <LockKeyholeOpen size={16} />
+                  )}
+                </button>
                 <button
                   aria-label={`Remove ${item.source}`}
                   onClick={() => setImports(imports.filter((_, j) => i !== j))}
@@ -192,6 +221,7 @@ export function Composer({
           {rows.length > 0 && (
             <small>
               {rows.length} entries
+              {privateCount > 0 && ` · ${privateCount} private`}
               {duplicates > 0 && ` · ${duplicates} duplicates skipped`}
             </small>
           )}

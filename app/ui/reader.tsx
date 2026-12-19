@@ -31,6 +31,9 @@ function Passages({
               <blockquote key={index}>
                 <b>
                   #{ref} / {entry.source}
+                  {entry.private && (
+                    <span className="private-tag">Private</span>
+                  )}
                 </b>
                 {entry.text}
               </blockquote>
@@ -174,7 +177,13 @@ export function Reader({
           )}
         </>
       )}
-      {tab === "Share video" && <ShareVideo year={year} review={review} />}
+      {tab === "Share video" && (
+        <ShareVideo
+          year={year}
+          review={review}
+          privateCount={entries.filter((e) => e.private).length}
+        />
+      )}
     </fieldset>
   );
 }

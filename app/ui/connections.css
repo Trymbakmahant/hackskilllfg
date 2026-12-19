@@ -275,3 +275,27 @@ a.my-links {
   margin-top: 4px;
   color: var(--muted);
 }
+.private-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.imported [aria-pressed="true"] {
+  color: var(--accent);
+}
+.imported div[data-private="true"] span {
+  color: var(--muted);
+}
+.imported div > span {
+  flex: 1;
+}
+.imported div > button {
+  gap: 4px;
+  font-size: 13px;
+  min-height: 24px;
+  min-width: 24px;
+}

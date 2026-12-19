@@ -1,6 +1,6 @@
 # Yearmark
 
-Paste journal entries (one per line) or add CSV, Markdown and text files. Choose a year and select **Reflect on my year**. The example fills the same editable composer; it does not provide prewritten results.
+Paste journal entries (one per line) or add CSV, Markdown, text or calendar export (`.ics`) files. Start a note with `private:`, or lock an imported entry, to mark it private. Choose a year and select **Reflect on my year**. The example fills the same editable composer; it does not provide prewritten results.
 
 Results open as a recap that plays like a short video: slides advance on their own, with pause, Back and Next. Counts come from your records in code; insights and plans come from Azure. Open **Full reflection** to inspect evidence, ask questions or add a correction, which regenerates the recap.
 
@@ -18,12 +18,13 @@ Results open as a recap that plays like a short video: slides advance on their o
   - entries tagged as planned or scheduled are described as "planned", never "attended" or "shipped";
   - user corrections are treated as first-person context, so the reflection is reconsidered and regenerated;
   - follow-up questions get answers limited to that year's entries, with no plans;
-  - shareable highlights leave out health, money, relationships, names and other private details.
+  - shareable highlights leave out health, money, relationships, names and other private details;
+  - entries you mark private still inform your reflection, but the server drops any highlight that cites one or repeats four or more of its words in a row, so they can't reach a shared video.
 - **Privacy by design.** Parsing happens in the browser. Calendar access is opt-in and read-only. Only the slides the user picks are published, signed by the server so a link can't host arbitrary text.
 
 ## How the solution works
 
-1. **Input.** Paste entries, upload CSV, Markdown or text files (try `tests/fixtures/sample-2026.csv`), or sign in with Google and select Calendar events. The browser parses them and removes exact duplicates (`lib/records.ts`, `lib/calendar.ts`).
+1. **Input.** Paste entries, upload CSV, Markdown, text or `.ics` calendar exports (try `tests/fixtures/sample-2026.csv`), or sign in with Google and select Calendar events. Calendar exports keep events starting in the chosen year; recurring events count once. The browser parses them and removes exact duplicates (`lib/records.ts`, `lib/calendar.ts`).
 2. **Analyze.** `POST /api/analyze` checks Supabase auth, the origin, body size and the per-user quota, validates the entries with Zod, and calls Azure OpenAI from the server only (`lib/ai/azure.ts`, `lib/ai/reflect.ts`).
 3. **Validate and sign.** The response is validated against the submitted records. Counts from code are combined with the AI output and HMAC-signed for the account and year (`lib/share-signature.ts`).
 4. **Recap.** Results play as an autoplaying story deck (`app/ui/recap-deck.tsx`). **Full reflection** shows cited evidence, lets the user ask questions and accepts corrections.

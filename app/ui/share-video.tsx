@@ -27,7 +27,15 @@ const none: ShareChoice = {
 };
 
 // Pick highlight buttons, preview the video, then create a public link.
-export function ShareVideo({ year, review }: { year: number; review: Draft }) {
+export function ShareVideo({
+  year,
+  review,
+  privateCount = 0,
+}: {
+  year: number;
+  review: Draft;
+  privateCount?: number;
+}) {
   const [choice, setChoice] = useState<ShareChoice>(none);
   const [previewing, setPreviewing] = useState(false);
   const [link, setLink] = useState("");
@@ -156,6 +164,8 @@ export function ShareVideo({ year, review }: { year: number; review: Draft }) {
       <p>
         Tap what to include. Highlights come from your entries; your notes and
         evidence stay private. Nothing is public until you create the link.
+        {privateCount > 0 &&
+          ` ${privateCount} ${privateCount === 1 ? "entry is" : "entries are"} marked private and never used for highlights.`}
       </p>
       <div className="row share-bulk">
         <button onClick={() => update(all)}>Select all</button>

@@ -485,3 +485,76 @@ test("axe finds no WCAG 2.2 AA violations on the main screens", async (t) => {
   await button("Hackathons").click();
   await audit("share");
 });
+
+test("calendar exports import, and private entries are flagged to the analysis", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(6000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  let sent;
+  await page.route("**/api/analyze", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({
+      json: {
+        title: "Year",
+        sections: [{ heading: "Mix", body: "Work and life.", refs: [1, 2, 3] }],
+        actions: [],
+        highlights: [],
+        uncertainty: "",
+        share: {
+          total: 3,
+          months: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          signature: "s",
+        },
+      },
+    });
+  });
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page
+    .getByRole("combobox", { name: "Review year" })
+    .selectOption("2026");
+  await page
+    .getByRole("textbox")
+    .fill("Ran a 10K\nprivate: Doctor visit in March");
+  const calendar = [
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "DTSTART:20260105T062000Z",
+    "SUMMARY:Train to Danapur",
+    "END:VEVENT",
+    "BEGIN:VEVENT",
+    "DTSTART;VALUE=DATE:20261103",
+    "SUMMARY:Devcon India",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "work.ics",
+    mimeType: "text/calendar",
+    buffer: Buffer.from(calendar),
+  });
+  await page.getByText("Review 2 imported entries").click();
+  await page
+    .getByRole("button", { name: /Keep work\.ics · event 1 private/ })
+    .click();
+  await page.getByText(/4 entries · 2 private/).waitFor();
+  await page.getByRole("button", { name: /Reflect on my year/ }).click();
+  await page.locator("dialog.deck").waitFor();
+  assert.deepEqual(sent.entries, [
+    "Ran a 10K",
+    "Doctor visit in March",
+    "2026-01-05 06:20 UTC · Scheduled: Train to Danapur",
+    "2026-11-03 · Scheduled: Devcon India",
+  ]);
+  assert.deepEqual(sent.private, [2, 3]);
+  await page.getByRole("button", { name: "Close recap" }).click();
+  await page.getByRole("button", { name: "Share video", exact: true }).click();
+  await page
+    .getByText(/2 entries are marked private and never used for highlights/)
+    .waitFor();
+});

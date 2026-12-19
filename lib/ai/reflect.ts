@@ -7,7 +7,7 @@ const tasks = {
   reflect: `Find recurring patterns, a turning point and a possible blind spot where warranted.
     Treat entries tagged "Correction" as first-person context; reconsider the interpretation, not the underlying facts.
     Give one to three realistic next-year experiments in actions. Include a first step, cadence, success measure and review date.
-    Also give 6 to 12 highlights: moments or themes from the entries a person might proudly post publicly. label is 2-4 words for a button; title is one accurate, upbeat line; detail is one or two sentences. If entries are only scheduled or planned, say "planned" or "scheduled", never "attended", "won" or "shipped". Leave out health, money, relationships, other people's names, addresses and anything that looks private.`,
+    Also give 6 to 12 highlights: moments or themes from the entries a person might proudly post publicly. label is 2-4 words for a button; title is one accurate, upbeat line; detail is one or two sentences. If entries are only scheduled or planned, say "planned" or "scheduled", never "attended", "won" or "shipped". Leave out health, money, relationships, other people's names, addresses and anything that looks private. Entries with "private": true may shape the reflection, but highlights must never cite, quote or hint at them.`,
   question: `Answer the question directly in sections using only the year's entries. Return no actions.`,
 };
 
@@ -23,7 +23,11 @@ Sections (up to 6) and actions (up to 3) use the same object shape. Highlights a
     JSON.stringify({
       year: input.year,
       question: input.question,
-      evidence: input.entries.map((text, index) => ({ id: index + 1, text })),
+      evidence: input.entries.map((text, index) => ({
+        id: index + 1,
+        text,
+        ...(input.private.includes(index + 1) && { private: true }),
+      })),
     }),
   );
   return validateReflection(response, input);

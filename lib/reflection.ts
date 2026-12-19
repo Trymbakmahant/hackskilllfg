@@ -10,8 +10,10 @@ export const requestSchema = z
       .refine((rows) => rows.join("").length <= 24000),
     task: z.enum(["reflect", "question"]),
     question: z.string().trim().max(700).optional(),
+    private: z.array(z.number().int().positive()).max(200).default([]),
   })
-  .refine((input) => input.task !== "question" || !!input.question);
+  .refine((input) => input.task !== "question" || !!input.question)
+  .refine((input) => input.private.every((id) => id <= input.entries.length));
 export type ReflectionRequest = z.infer<typeof requestSchema>;
 
 const passage = z.object({
@@ -39,6 +41,24 @@ export type Reflection = z.infer<typeof result>;
 export type Share = { total: number; months: number[]; signature: string };
 export type Draft = Reflection & { share?: Share };
 
+// Four-word runs shared with a private entry count as quoting it.
+const runs = (text: string) => {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return new Set(words.slice(3).map((_, i) => words.slice(i, i + 4).join(" ")));
+};
+
+// A shareable highlight may not cite a private entry or repeat its wording.
+export function revealsPrivate(
+  highlight: Pick<Highlight, "title" | "detail" | "refs">,
+  input: Pick<ReflectionRequest, "entries" | "private">,
+) {
+  if (highlight.refs.some((ref) => input.private.includes(ref))) return true;
+  const shared = runs(`${highlight.title} ${highlight.detail}`);
+  return input.private.some((id) =>
+    [...runs(input.entries[id - 1] ?? "")].some((run) => shared.has(run)),
+  );
+}
+
 // Grounding check on model output: strict shape, no plans or highlights outside their task,
 // and every citation must point at an entry that was actually submitted.
 export function validateReflection(
@@ -58,6 +78,7 @@ export function validateReflection(
   if (input.task !== "reflect" && value.actions.length)
     throw new Error("Unexpected actions");
   if (input.task !== "reflect") value.highlights = [];
+  value.highlights = value.highlights.filter((h) => !revealsPrivate(h, input));
   for (const item of [
     ...value.sections,
     ...value.actions,
