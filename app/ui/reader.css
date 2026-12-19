@@ -1,0 +1,87 @@
+.reader {
+  width: min(780px, 90%);
+  margin: 4vh auto;
+  overflow-wrap: anywhere;
+}
+.reader h1 {
+  font-size: clamp(46px, 5.8vw, 84px);
+  margin: 24px 0;
+}
+.reader h2 {
+  margin: 28px 0 16px;
+}
+.reader h3 {
+  font-size: 29px;
+  letter-spacing: -0.035em;
+}
+.reader article {
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+}
+.reader article p {
+  margin: 12px 0;
+  line-height: 1.7;
+  font-size: 18px;
+}
+.reader details,
+.imported {
+  font-size: 14px;
+}
+summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+.reader blockquote,
+.gaps {
+  background: #f1ebdf;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 10px;
+}
+.reader b,
+.imported b {
+  display: block;
+  font-size: 14px;
+}
+.prompt {
+  margin-top: 24px;
+}
+.prompt textarea {
+  margin-top: 16px;
+  padding: 16px;
+  background: white;
+  min-height: 100px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.choices,
+.imported {
+  max-height: 310px;
+  overflow: auto;
+  margin: 14px 0;
+}
+.choices label,
+.imported div {
+  display: flex;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.choices input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.choices label {
+  cursor: pointer;
+}
+.imported div {
+  justify-content: space-between;
+}
+.reader a.cta {
+  margin-top: 20px;
+}

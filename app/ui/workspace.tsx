@@ -1,0 +1,229 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ArrowUpRight, CircleHelp, X } from "lucide-react";
+import type { Entry } from "@/lib/records";
+import type { Reflection, ReflectionRequest } from "@/lib/reflection";
+import { Composer } from "./composer";
+import { Reader } from "./reader";
+
+async function requestReflection(
+  input: ReflectionRequest,
+): Promise<Reflection> {
+  const response = await fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data)
+    throw new Error(data?.error || "The server didn't respond. Please retry.");
+  return data;
+}
+
+export function Workspace({ currentYear }: { currentYear: number }) {
+  const [year, setYear] = useState(currentYear);
+  const [notes, setNotes] = useState("");
+  const [imports, setImports] = useState<Entry[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [review, setReview] = useState<Reflection>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [draftId, setDraftId] = useState(0);
+  const help = useRef<HTMLDialogElement>(null);
+  const confirmExample = useRef<HTMLDialogElement>(null);
+
+  function loadExample() {
+    confirmExample.current?.close();
+    setImports([]);
+    setNotes(`February 2 — I decided to reserve Friday mornings for writing.
+March 8 — Finished two essays after six weeks of Friday writing sessions.
+May 16 — A new client moved our weekly check-in to Friday morning.
+July 4 — No essays since May. I miss having a block of time without calls.
+September 12 — Started a Tuesday writing circle with three friends.
+November 21 — Published my fourth essay since joining the group. Having a deadline helped.`);
+    setError("");
+    setDraftId((id) => id + 1);
+    requestAnimationFrame(() => document.getElementById("journal")?.focus());
+  }
+
+  async function run(
+    task: ReflectionRequest["task"],
+    records: Entry[],
+    question?: string,
+  ) {
+    setError("");
+    setBusy(true);
+    try {
+      const result = await requestReflection({
+        task,
+        year,
+        entries: records.map((r) => r.text),
+        question,
+      });
+      if (task === "reflect") {
+        setEntries(records);
+        setReview(result);
+        window.scrollTo(0, 0);
+      }
+      return result;
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Connection interrupted. Please retry.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <header className="mast">
+        <div className="brand">
+          <svg viewBox="0 0 48 40" width="41" aria-hidden="true">
+            {Array.from({ length: 17 }, (_, i) => (
+              <path
+                key={i}
+                transform={`rotate(${i * 11.25 - 90} 24 26)`}
+                stroke="currentColor"
+                strokeWidth="2.8"
+                d="M24 4v17"
+              />
+            ))}
+            <path
+              d="M2 31h44M9 36h30"
+              stroke="currentColor"
+              strokeWidth="2.8"
+            />
+          </svg>
+          Yearmark
+        </div>
+        <button className="help" onClick={() => help.current?.showModal()}>
+          <CircleHelp size={17} /> How it works
+        </button>
+        {!review && (
+          <button
+            className="example"
+            disabled={busy}
+            onClick={() =>
+              notes.trim() || imports.length
+                ? confirmExample.current?.showModal()
+                : loadExample()
+            }
+          >
+            Try an example <ArrowUpRight size={17} />
+          </button>
+        )}
+      </header>
+      <main>
+        {review ? (
+          <Reader
+            {...{ year, review, entries, busy, run }}
+            edit={() => {
+              setImports((previous) => [
+                ...previous,
+                ...entries.filter(
+                  (row) =>
+                    row.source === "Correction" && !previous.includes(row),
+                ),
+              ]);
+              setReview(undefined);
+              setError("");
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : (
+          <>
+            <div className="landscape" aria-hidden="true" />
+            <div className="intro">
+              <h1>
+                Your year,
+                <br />
+                <em>in perspective.</em>
+              </h1>
+              <p>
+                Turn your notes, journals, and activity logs into a personal
+                year in review, with insights you can trace back to the source.
+              </p>
+            </div>
+            <Composer
+              key={draftId}
+              {...{
+                year,
+                currentYear,
+                setYear,
+                notes,
+                setNotes,
+                imports,
+                setImports,
+                busy,
+              }}
+              analyze={(rows) => run("reflect", rows)}
+            />
+          </>
+        )}
+        {error && (
+          <p className="error toast" role="alert">
+            {error}
+            <button aria-label="Dismiss error" onClick={() => setError("")}>
+              <X size={18} />
+            </button>
+          </p>
+        )}
+      </main>
+      <dialog ref={help}>
+        <button
+          className="close"
+          aria-label="Close"
+          onClick={() => help.current?.close()}
+        >
+          <X />
+        </button>
+        <h2>How it works</h2>
+        <ol>
+          <li>
+            <b>Bring your year.</b> Paste your notes or add CSV, TXT or Markdown
+            files. Review the entries before submitting.
+          </li>
+          <li>
+            <b>Check the interpretation.</b> Azure AI compares your entries.
+            Open citations, ask questions, or add a correction to rethink the
+            plan.
+          </li>
+          <li>
+            <b>Choose what to share.</b> Only selected records go into a
+            separate story request. You decide whether to export it.
+          </li>
+        </ol>
+        <p>
+          Your draft stays in this tab. Analysis sends the submitted text to
+          Azure. Remove sensitive material before submitting. Refreshing clears
+          your work.
+        </p>
+      </dialog>
+      <dialog ref={confirmExample}>
+        <h2>Replace your draft?</h2>
+        <p>
+          Loading the writing journal example replaces all current notes and
+          files.
+        </p>
+        <div className="row">
+          <button onClick={() => confirmExample.current?.close()}>
+            Cancel
+          </button>
+          <button className="cta" onClick={loadExample}>
+            Load example
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+export type Run = (
+  task: ReflectionRequest["task"],
+  records: Entry[],
+  question?: string,
+) => Promise<Reflection | undefined>;
