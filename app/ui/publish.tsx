@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Copy, Link2, Share2, X } from "lucide-react";
 
 type Story = { id: string; year: number; title: string };
@@ -16,7 +16,7 @@ async function stories<T>(options?: RequestInit, id = ""): Promise<T> {
   return result;
 }
 
-function ShareActions({
+export function ShareActions({
   id,
   title,
   removed,
@@ -85,6 +85,13 @@ function ShareActions({
           LinkedIn
         </a>
         <a
+          href={`https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          WhatsApp
+        </a>
+        <a
           href={`https://twitter.com/intent/tweet?url=${encoded}&text=${encodeURIComponent(title)}`}
           target="_blank"
           rel="noreferrer"
@@ -94,79 +101,6 @@ function ShareActions({
         <button onClick={revoke}>Revoke link</button>
       </div>
       <p role="status">{status}</p>
-    </div>
-  );
-}
-
-export function Publish({
-  year,
-  title,
-  body,
-  signature,
-}: {
-  year: number;
-  title: string;
-  body: string;
-  signature?: string;
-}) {
-  const [id, setId] = useState("");
-  const [message, setMessage] = useState("");
-  const [pending, setPending] = useState(false);
-  const preview = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    function revoked(event: Event) {
-      if (event instanceof CustomEvent && event.detail === id) setId("");
-    }
-    window.addEventListener("yearmark-revoked", revoked);
-    return () => window.removeEventListener("yearmark-revoked", revoked);
-  }, [id]);
-  async function publish() {
-    setPending(true);
-    try {
-      const result = await stories<{ id: string }>({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ year, title, body, signature }),
-      });
-      setId(result.id);
-      setMessage("");
-      preview.current?.close();
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not publish.");
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <div className="publish">
-      {id ? (
-        <ShareActions id={id} title={title} removed={() => setId("")} />
-      ) : (
-        <button onClick={() => preview.current?.showModal()}>
-          <Link2 size={18} />
-          Publish a link
-        </button>
-      )}
-      <dialog ref={preview} aria-label="Public preview">
-        <button
-          className="close"
-          aria-label="Cancel"
-          onClick={() => preview.current?.close()}
-        >
-          <X />
-        </button>
-        <small>PUBLIC PREVIEW / {year}</small>
-        <h2>{title}</h2>
-        <div className="published-body">{body}</div>
-        <p>
-          Anyone with the link can read this snapshot without signing in. Later
-          edits do not change it. Revoke it under My links.
-        </p>
-        {message && <p role="alert">{message}</p>}
-        <button className="cta" disabled={pending} onClick={publish}>
-          {pending ? "Publishing..." : "Create public link"}
-        </button>
-      </dialog>
     </div>
   );
 }

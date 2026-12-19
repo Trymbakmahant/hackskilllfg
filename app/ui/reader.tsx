@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Download, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import type { Entry } from "@/lib/records";
 import type { Draft, Reflection } from "@/lib/reflection";
 import type { Run } from "./workspace";
-import { Publish } from "./publish";
+import { ShareVideo } from "./share-video";
 import { RecapDeck } from "./recap-deck";
 
 function Passages({
@@ -39,91 +39,10 @@ function Passages({
   ));
 }
 
-function Story({
-  year,
-  entries,
-  run,
-  busy,
-}: {
-  year: number;
-  entries: Entry[];
-  run: Run;
-  busy: boolean;
-}) {
-  const [approved, setApproved] = useState<number[]>([]);
-  const [draft, setDraft] = useState<Draft>();
-  const chosen = entries.filter((_, i) => approved.includes(i));
-  const text =
-    draft && [draft.title, ...draft.sections.map((s) => s.body)].join("\n\n");
-  return (
-    <>
-      <h2>What can your story include?</h2>
-      <p>
-        Every entry starts private. Only checked entries go into a new request.
-        Review the draft before sharing.
-      </p>
-      <div className="choices">
-        {entries.map((entry, i) => (
-          <label key={i}>
-            <input
-              type="checkbox"
-              checked={approved.includes(i)}
-              onChange={(e) => {
-                setDraft(undefined);
-                setApproved(
-                  e.target.checked
-                    ? [...approved, i]
-                    : approved.filter((id) => id !== i),
-                );
-              }}
-            />
-            <span>
-              <b>{entry.source}</b>
-              {entry.text}
-            </span>
-          </label>
-        ))}
-      </div>
-      <button
-        className="cta"
-        disabled={!chosen.length}
-        onClick={async () => setDraft(await run("publish", chosen))}
-      >
-        {busy ? "Drafting..." : `Write story from ${chosen.length} selected`}
-      </button>
-      {draft && (
-        <div aria-live="polite">
-          <h2>{draft.title}</h2>
-          <Passages items={draft.sections} entries={chosen} />
-          <p>{draft.uncertainty}</p>
-          {!!draft.sections.length && (
-            <>
-              <a
-                className="cta"
-                download="yearmark.txt"
-                href={`data:text/plain;charset=utf-8,${encodeURIComponent(text ?? "")}`}
-              >
-                <Download size={16} /> Download story
-              </a>
-              <Publish
-                key={JSON.stringify(draft)}
-                year={year}
-                title={draft.title}
-                body={draft.sections.map((s) => s.body).join("\n\n")}
-                signature={draft.signature}
-              />
-            </>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-const tabs = ["Reflection", "Next year", "Share story"] as const;
+const tabs = ["Reflection", "Next year", "Share video"] as const;
 type ReaderProps = {
   year: number;
-  review: Reflection;
+  review: Draft;
   entries: Entry[];
   busy: boolean;
   run: Run;
@@ -174,7 +93,7 @@ export function Reader({
           onClose={() => setPlaying(false)}
           onShare={() => {
             setPlaying(false);
-            setTab("Share story");
+            setTab("Share video");
           }}
         />
       )}
@@ -252,7 +171,7 @@ export function Reader({
           )}
         </>
       )}
-      {tab === "Share story" && <Story {...{ year, entries, busy, run }} />}
+      {tab === "Share video" && <ShareVideo year={year} review={review} />}
     </fieldset>
   );
 }

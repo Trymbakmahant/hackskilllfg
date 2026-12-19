@@ -8,7 +8,7 @@ export const requestSchema = z
       .min(1)
       .max(200)
       .refine((rows) => rows.join("").length <= 24000),
-    task: z.enum(["reflect", "question", "publish"]),
+    task: z.enum(["reflect", "question"]),
     question: z.string().trim().max(700).optional(),
   })
   .refine((input) => input.task !== "question" || !!input.question);
@@ -19,15 +19,25 @@ const passage = z.object({
   body: z.string().trim().min(1).max(1200),
   refs: z.array(z.number().int().positive()).min(1).max(10),
 });
+// Shareable moments proposed by the model; the user picks which ones go public.
+const highlight = z.object({
+  label: z.string().trim().min(1).max(40),
+  title: z.string().trim().min(1).max(120),
+  detail: z.string().trim().min(1).max(400),
+  refs: z.array(z.number().int().positive()).min(1).max(10),
+});
 const result = z.object({
   title: z.string().trim().min(1).max(120),
   sections: z.array(passage).max(6),
   actions: z.array(passage).max(3),
+  highlights: z.array(highlight).max(12).default([]),
   uncertainty: z.string().trim().max(800),
 });
+export type Highlight = z.infer<typeof highlight>;
 export type Reflection = z.infer<typeof result>;
-// Story responses carry a server signature that the publish route verifies.
-export type Draft = Reflection & { signature?: string };
+// Reflections carry server-computed record counts and a signature for publishing.
+export type Share = { total: number; months: number[]; signature: string };
+export type Draft = Reflection & { share?: Share };
 
 export function validateReflection(
   raw: string,
@@ -45,7 +55,12 @@ export function validateReflection(
     throw new Error("Missing evidence");
   if (input.task !== "reflect" && value.actions.length)
     throw new Error("Unexpected actions");
-  for (const item of [...value.sections, ...value.actions]) {
+  if (input.task !== "reflect") value.highlights = [];
+  for (const item of [
+    ...value.sections,
+    ...value.actions,
+    ...value.highlights,
+  ]) {
     if (item.refs.some((n) => n > input.entries.length))
       throw new Error("Unknown source");
   }

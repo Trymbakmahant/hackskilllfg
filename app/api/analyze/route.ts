@@ -7,7 +7,8 @@ import {
   readJson,
 } from "@/lib/http";
 import { requestSchema } from "@/lib/reflection";
-import { signStory } from "@/lib/story-signature";
+import { signShare } from "@/lib/share-signature";
+import { yearStats } from "@/lib/stats";
 import { consumeQuota, requireUser } from "@/lib/supabase";
 
 export const maxDuration = 60;
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
     if (!parsed.success)
       throw new HttpError(400, "Check your records and try again.");
     await consumeQuota(session, "analyze");
-    const result = await reflect(parsed.data).catch((error: unknown) => {
+    const input = parsed.data;
+    const result = await reflect(input).catch((error: unknown) => {
       console.error(
         "Azure reflection failed",
         error instanceof Error ? error.message : "",
@@ -32,14 +34,22 @@ export async function POST(request: Request) {
         "Azure didn't return a usable answer. Your entries are still here. Please try again.",
       );
     });
-    if (parsed.data.task !== "publish") return privateJson(result);
-    const story = {
+    if (input.task !== "reflect") return privateJson(result);
+    // Counts come from the submitted records, not the model, and are signed with its output.
+    const stats = yearStats(
+      input.entries.map((text) => ({ source: "", text })),
+      input.year,
+    );
+    const share = { total: stats.total, months: stats.months };
+    const signature = signShare({
       userId: session.user.id,
-      year: parsed.data.year,
+      year: input.year,
       title: result.title,
-      body: result.sections.map((section) => section.body).join("\n\n"),
-    };
-    return privateJson({ ...result, signature: signStory(story) });
+      ...share,
+      highlights: result.highlights,
+      actions: result.actions,
+    });
+    return privateJson({ ...result, share: { ...share, signature } });
   } catch (error) {
     return failure(error);
   }

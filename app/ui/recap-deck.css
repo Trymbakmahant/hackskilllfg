@@ -1,8 +1,9 @@
-@import "@fontsource-variable/space-grotesk";
-
-.deck {
+/* Shared with the landing page, so define them globally. */
+:root {
   --deck-blue: #1268f3;
   --deck-orange: #f08a3c;
+}
+.deck {
   width: min(1060px, 94vw);
   max-width: none;
   max-height: none;
@@ -11,7 +12,7 @@
   background: transparent;
   overflow: visible;
   line-height: 1.35;
-  font-family: "Space Grotesk Variable", "DM Sans Variable", sans-serif;
+  font-family: "Space Grotesk Variable", sans-serif;
 }
 .deck::backdrop {
   background: #1a1b1ccc;
@@ -71,18 +72,53 @@
   height: 16px;
   position: relative;
 }
-.deck-progress button::after {
+.deck-progress button::before,
+.deck-progress i {
   content: "";
   position: absolute;
   inset: 6px 0;
   border-radius: 2px;
+}
+.deck-progress button::before {
   background: var(--line);
 }
-.deck-progress button[data-done="true"]::after {
+.deck-progress i {
   background: var(--fg);
+  transform-origin: left;
+  transform: scaleX(0);
 }
-.deck-progress button:enabled:hover::after {
-  background: var(--muted);
+.deck-progress [data-state="done"] i {
+  transform: scaleX(1);
+}
+/* The fill's end event advances the recap, so pausing simply pauses the animation. */
+.deck-progress [data-state="current"] i {
+  animation: deck-fill var(--slide-ms, 6s) linear forwards;
+}
+.deck-slide[data-paused="true"] .deck-progress i {
+  animation-play-state: paused;
+}
+@keyframes deck-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+.deck-pause {
+  padding: 0 13px;
+}
+.story-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 3vh 3vw;
+  background: radial-gradient(ellipse at top, #2a2b2d, #111213 70%);
+}
+.story-page .deck {
+  width: min(1060px, 100%);
+}
+a.deck-solid {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 .deck-top {
   display: flex;
@@ -498,6 +534,9 @@
     margin: 0;
     border-radius: 0;
   }
+  .story-page {
+    padding: 0;
+  }
   .deck-slide {
     min-height: 100dvh;
     border-radius: 0;
@@ -538,5 +577,9 @@
 @media (prefers-reduced-motion: reduce) {
   .deck * {
     animation: none !important;
+  }
+  /* No timed advance: the current bar shows as reached and Next moves on. */
+  .deck-progress [data-state="current"] i {
+    transform: scaleX(1);
   }
 }

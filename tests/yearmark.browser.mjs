@@ -98,8 +98,31 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
         title: input.task,
         sections: [section],
         actions: input.task === "reflect" ? [section] : [],
+        highlights:
+          input.task === "reflect"
+            ? [
+                {
+                  label: "Release season",
+                  title: "Shipped in May",
+                  detail: "A May release.",
+                  refs: [2],
+                },
+                {
+                  label: "Writing",
+                  title: "Kept writing",
+                  detail: "Notes all year.",
+                  refs: [1],
+                },
+              ]
+            : [],
         uncertainty: "Only two entries.",
-        ...(input.task === "publish" && { signature: "fixture-signature" }),
+        ...(input.task === "reflect" && {
+          share: {
+            total: 2,
+            months: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+            signature: "fixture-signature",
+          },
+        }),
       },
     });
   });
@@ -144,24 +167,34 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
   assert.equal(requests[2].entries.at(-1), "Correction: It was a beta.");
   await button("Next year").click();
   await page.getByText("Experiments for", { exact: false }).waitFor();
-  await button("Share story").click();
-  const choice = page.getByRole("checkbox", { name: /work\.csv/ });
-  await choice.check();
-  await button("Write story from 1 selected").click();
-  await page.getByText("Download story").waitFor();
-  assert.deepEqual(requests.at(-1).entries, ["Month: May | Event: Release"]);
-  await button("Publish a link").click();
+  // Sharing uses highlight buttons; entries are never re-selected or sent.
+  await button("Share video").click();
+  const create = button("Create share link");
+  assert.equal(await create.isDisabled(), true);
+  await page.getByRole("button", { name: "Release season" }).click();
+  await page.getByRole("button", { name: /^Busiest: May$/ }).click();
+  await button("Preview video").click();
+  // Cover, busiest month, then the chosen highlight, then the summary.
+  assert.equal(await deck.locator(".deck-progress button").count(), 4);
+  await page.keyboard.press("ArrowRight");
+  await deck.getByText("Busiest documented month").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await deck.getByText("Shipped in May").waitFor();
+  await page.keyboard.press("Escape");
+  await deck.waitFor({ state: "detached" });
   assert.equal(snapshot, undefined);
-  await button("Create public link").click();
+  await create.click();
   await page.getByText("Copy link").waitFor();
-  assert.deepEqual(snapshot, {
-    year: requests[0].year,
-    title: "publish",
-    body: "Review the release.",
-    signature: "fixture-signature",
+  assert.deepEqual(snapshot.choice, {
+    numbers: false,
+    busiest: true,
+    plan: false,
+    highlights: [0],
   });
-  await choice.uncheck();
-  assert.equal(await page.getByText("Download story").count(), 0);
+  assert.equal(snapshot.signature, "fixture-signature");
+  assert.doesNotMatch(JSON.stringify(snapshot), /private data|Month: May/);
+  await page.getByRole("button", { name: "Writing" }).click();
+  assert.equal(await page.getByText("Copy link").count(), 0);
 });
 
 test("the recap deck counts months from the records and hands off to sharing", async (t) => {
@@ -185,7 +218,13 @@ test("the recap deck counts months from the records and hands off to sharing", a
         title: "A spring year",
         sections: [section],
         actions: [],
+        highlights: [],
         uncertainty: "",
+        share: {
+          total: 4,
+          months: [0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+          signature: "s",
+        },
       },
     }),
   );
@@ -212,7 +251,40 @@ test("the recap deck counts months from the records and hands off to sharing", a
   await next();
   assert.match(await deck.innerText(), /Steady spring/);
   await next();
-  await page.getByRole("button", { name: "Share your story" }).click();
+  await page.getByRole("button", { name: "Share as video" }).click();
   await deck.waitFor({ state: "detached" });
-  await page.getByText("What can your story include?").waitFor();
+  await page.getByText("Make your recap video").waitFor();
+});
+
+test("the recap plays like a video: slides advance on their own and pause", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  await page.route("**/api/analyze", (route) =>
+    route.fulfill({
+      json: {
+        title: "Auto year",
+        sections: [],
+        actions: [],
+        highlights: [],
+        uncertainty: "Sparse.",
+      },
+    }),
+  );
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page.getByRole("textbox").fill("2026-03-02 · Kickoff");
+  await page.getByRole("button", { name: /Reflect on my year/ }).click();
+  const label = page.locator("dialog.deck .deck-label");
+  await label.filter({ hasText: "Yearmark" }).waitFor();
+  await label.filter({ hasText: "in records" }).waitFor({ timeout: 8000 });
+  await page.getByRole("button", { name: "Pause" }).click();
+  const paused = await label.innerText();
+  await page.waitForTimeout(6000);
+  assert.equal(await label.innerText(), paused);
 });

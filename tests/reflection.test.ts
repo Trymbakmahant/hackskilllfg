@@ -27,6 +27,7 @@ test("grounding rejects unknown references and supports an honest non-answer", (
     title: "Unknown date",
     sections: [],
     actions: [],
+    highlights: [],
     uncertainty: "No dates provided.",
   };
   assert.deepEqual(validateReflection(JSON.stringify(result), request), result);

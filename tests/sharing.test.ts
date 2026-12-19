@@ -21,6 +21,7 @@ test("only the author can manage links; a public reader gets one snapshot until 
   for (const file of [
     "20261219000100_shared_recaps.sql",
     "20261219000200_usage_limits.sql",
+    "20261219000300_recap_videos.sql",
   ])
     await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   await db.exec(`set role authenticated; set fixture.user_id='${alice}'`);
@@ -45,7 +46,7 @@ test("only the author can manage links; a public reader gets one snapshot until 
     /permission denied/,
   );
   assert.deepEqual((await read()).rows, [
-    { year: 2026, title: "Highlights", body: "First launch" },
+    { year: 2026, title: "Highlights", body: "First launch", deck: null },
   ]);
   await db.exec(`set role authenticated; set fixture.user_id='${alice}'`);
   assert.equal((await revoke()).rows.length, 1);
@@ -100,4 +101,49 @@ test("quotas are per user, server-defined and invisible to clients", async (t) =
     ),
     /link limit reached/,
   );
+});
+
+test("video links store a deck snapshot and expose it to link holders only", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const alice = "00000000-0000-4000-8000-000000000001";
+  await db.exec(`
+    create role anon; create role authenticated; create schema auth;
+    create table auth.users(id uuid primary key);
+    insert into auth.users values ('${alice}');
+    create function auth.uid() returns uuid language sql stable as
+      $$select nullif(current_setting('fixture.user_id',true),'')::uuid$$;
+    grant usage on schema auth to authenticated;
+  `);
+  for (const file of [
+    "20261219000100_shared_recaps.sql",
+    "20261219000200_usage_limits.sql",
+    "20261219000300_recap_videos.sql",
+  ])
+    await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  await db.exec(`set role authenticated; set fixture.user_id='${alice}'`);
+  const deck = { version: 1, year: 2026, title: "Builder year", cards: [] };
+  const created = await db.query<{ id: string }>(
+    "insert into public.shared_recaps(year,title,deck) values (2026,'Builder year',$1) returning id",
+    [JSON.stringify(deck)],
+  );
+  await assert.rejects(
+    db.query(
+      "insert into public.shared_recaps(year,title) values (2026,'Empty')",
+    ),
+    /has_content/,
+  );
+  await assert.rejects(
+    db.query(
+      "insert into public.shared_recaps(year,title,deck) values (2026,'Huge',$1)",
+      [JSON.stringify({ blob: "x".repeat(21000) })],
+    ),
+    /check constraint/,
+  );
+  await db.exec("set role anon");
+  const read = await db.query<{ deck: unknown; body: string | null }>(
+    "select deck, body from public.read_shared_recap($1)",
+    [created.rows[0]!.id],
+  );
+  assert.deepEqual(read.rows, [{ deck, body: null }]);
 });

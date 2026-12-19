@@ -42,7 +42,7 @@
   padding: clamp(24px, 6vw, 72px);
   width: min(740px, 100%);
   margin: auto;
-  background: #fffefa;
+  background: #fff;
   box-shadow: 0 16px 46px #5949261c;
   border-radius: 22px;
   overflow-wrap: anywhere;
@@ -152,4 +152,71 @@
   .composer-bottom small {
     order: 0;
   }
+}
+.share-video > p {
+  color: var(--muted);
+  margin: 10px 0 18px;
+  max-width: 62ch;
+}
+.share-bulk {
+  margin: 0 0 12px;
+  gap: 16px;
+}
+.share-bulk button {
+  font-size: 14px;
+  color: var(--accent);
+}
+.share-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.share-chips button {
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  font-size: 15px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.share-chips button:hover {
+  border-color: var(--ink);
+}
+.share-chips button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.share-picked {
+  margin: 20px 0 6px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.share-picked li {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff;
+  border-left: 4px solid var(--orange);
+  font-size: 14px;
+  color: var(--muted);
+}
+.share-picked b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+.share-video .row {
+  margin-top: 22px;
+}
+.share-preview {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.share-empty {
+  color: var(--muted);
 }

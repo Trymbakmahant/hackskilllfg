@@ -38,3 +38,47 @@ test("stats count records per month, ties, gaps and sources", () => {
     Corrections: 1,
   });
 });
+
+test("a shared deck stores only what the chosen buttons show", async () => {
+  const { buildDeck, isEmptyChoice } = await import("../lib/deck");
+  const source = {
+    year: 2026,
+    title: "Builder year",
+    total: 5,
+    months: [2, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0],
+    highlights: [
+      {
+        label: "Hackathons",
+        title: "Three programs",
+        detail: "Planned across the year.",
+      },
+      {
+        label: "Travel",
+        title: "Mumbai trip",
+        detail: "Scheduled in November.",
+      },
+    ],
+    actions: [
+      { heading: "Ship one project", body: "Carry one idea to submission." },
+    ],
+  };
+  const deck = buildDeck(source, {
+    numbers: false,
+    busiest: true,
+    plan: false,
+    highlights: [1, 1, 7],
+  });
+  assert.equal(deck.numbers, null);
+  assert.deepEqual(deck.busiest, source.months);
+  assert.deepEqual(deck.cards, [source.highlights[1]]);
+  assert.deepEqual(deck.plan, []);
+  assert.equal(
+    isEmptyChoice({
+      numbers: false,
+      busiest: false,
+      plan: false,
+      highlights: [],
+    }),
+    true,
+  );
+});

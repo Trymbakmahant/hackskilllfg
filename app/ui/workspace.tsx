@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, CircleHelp, X } from "lucide-react";
 import type { Entry } from "@/lib/records";
-import type { Draft, Reflection, ReflectionRequest } from "@/lib/reflection";
+import type { Draft, ReflectionRequest } from "@/lib/reflection";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
 import { useAccount } from "./use-account";
@@ -27,7 +27,7 @@ export function Workspace({ currentYear }: { currentYear: number }) {
   const [notes, setNotes] = useState("");
   const [imports, setImports] = useState<Entry[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [review, setReview] = useState<Reflection>();
+  const [review, setReview] = useState<Draft>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [draftId, setDraftId] = useState(0);
@@ -160,18 +160,23 @@ November 21 — Published my fourth essay since joining the group. Having a dead
           />
         ) : (
           <>
-            <div className="landscape" aria-hidden="true" />
-            <div className="intro">
-              <h1>
-                Your year,
-                <br />
-                <em>in perspective.</em>
-              </h1>
-              <p>
-                Turn your notes, journals, and activity logs into a personal
-                year in review, with insights you can trace back to the source.
-              </p>
-            </div>
+            <section className="hero">
+              <div>
+                <p className="hero-label">Year in review</p>
+                <h1>
+                  <span>{year}</span>
+                  Your year, in perspective.
+                </h1>
+                <p>
+                  Turn notes, calendars and activity logs into a recap video you
+                  can share, with every insight traced to its source.
+                </p>
+              </div>
+              <div className="deck-orbit" aria-hidden="true">
+                <i />
+                <b />
+              </div>
+            </section>
             <Composer
               auth={auth}
               key={draftId}
@@ -234,9 +239,10 @@ November 21 — Published my fourth essay since joining the group. Having a dead
             plan.
           </li>
           <li>
-            <b>Choose what to share.</b> Only selected records go into a
-            separate story request. Export it or create a public link. Published
-            snapshots stay visible until you revoke them under My links.
+            <b>Share it as a video.</b> Tap the highlight buttons to include,
+            preview the video, then create a link. Your entries and evidence are
+            never published. Links stay live until you revoke them under My
+            links.
           </li>
         </ol>
         <p>

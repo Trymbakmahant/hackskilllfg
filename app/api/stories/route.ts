@@ -6,14 +6,26 @@ import {
   privateJson,
   readJson,
 } from "@/lib/http";
-import { verifyStory } from "@/lib/story-signature";
+import { buildDeck, choiceSchema, isEmptyChoice } from "@/lib/deck";
+import { verifyShare } from "@/lib/share-signature";
 import { consumeQuota, requireUser } from "@/lib/supabase";
 
-const snapshot = z.strictObject({
+const text = (max: number) => z.string().trim().min(1).max(max);
+const payload = z.strictObject({
   year: z.number().int().min(1900).max(2100),
-  title: z.string().trim().min(1).max(120),
-  body: z.string().trim().min(1).max(8000),
+  title: text(120),
+  total: z.number().int().min(0).max(100000),
+  months: z.array(z.number().int().min(0).max(100000)).length(12),
+  highlights: z
+    .array(
+      z.strictObject({ label: text(40), title: text(120), detail: text(400) }),
+    )
+    .max(12),
+  actions: z
+    .array(z.strictObject({ heading: text(100), body: text(1200) }))
+    .max(3),
   signature: z.string().min(1).max(200),
+  choice: choiceSchema,
 });
 const signIn = "Sign in to manage published links.";
 const unavailable = () =>
@@ -41,20 +53,23 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const auth = await requireUser(signIn);
-    const parsed = snapshot.safeParse(await readJson(request, 24_000));
+    const parsed = payload.safeParse(await readJson(request, 40_000));
     if (!parsed.success)
-      throw new HttpError(400, "Check your title and story length.");
-    const { signature, ...story } = parsed.data;
-    // Only an unchanged story generated for this account in the last day can be published.
-    if (!verifyStory(signature, { userId: auth.user.id, ...story }))
+      throw new HttpError(400, "This recap can't be shared. Analyze it again.");
+    const { signature, choice, ...source } = parsed.data;
+    // Only an unchanged reflection generated for this account in the last day can be shared.
+    if (!verifyShare(signature, { userId: auth.user.id, ...source }))
       throw new HttpError(
         403,
-        "Generate the story again, then publish it without changes.",
+        "This recap changed or expired. Analyze it again, then share.",
       );
+    if (isEmptyChoice(choice))
+      throw new HttpError(400, "Pick at least one highlight to share.");
+    const deck = buildDeck(source, choice);
     await consumeQuota(auth, "publish");
     const { data, error } = await auth.client
       .from("shared_recaps")
-      .insert(story)
+      .insert({ year: deck.year, title: deck.title, deck })
       .select("id")
       .single();
     if (error?.code === "P0001")
