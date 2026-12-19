@@ -1,10 +1,21 @@
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import type { Entry } from "@/lib/records";
 import type { Draft, Reflection } from "@/lib/reflection";
 import type { Run } from "./workspace";
-import { ShareVideo } from "./share-video";
-import { RecapDeck } from "./recap-deck";
+
+// The recap player and the sharing tools (slides, video export) load on first use,
+// keeping them out of the home page bundle.
+const RecapDeck = dynamic(() =>
+  import("./recap-deck").then((m) => m.RecapDeck),
+);
+const ShareVideo = dynamic(
+  () => import("./share-video").then((m) => m.ShareVideo),
+  {
+    loading: () => <p role="status">Loading sharing tools...</p>,
+  },
+);
 
 function Passages({
   items,
