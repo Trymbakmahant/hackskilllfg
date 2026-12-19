@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Download } from "lucide-react";
 import type { Entry } from "@/lib/records";
-import type { Reflection } from "@/lib/reflection";
+import type { Draft, Reflection } from "@/lib/reflection";
 import type { Run } from "./workspace";
 import { Publish } from "./publish";
 
@@ -50,7 +50,7 @@ function Story({
   busy: boolean;
 }) {
   const [approved, setApproved] = useState<number[]>([]);
-  const [draft, setDraft] = useState<Reflection>();
+  const [draft, setDraft] = useState<Draft>();
   const chosen = entries.filter((_, i) => approved.includes(i));
   const text =
     draft && [draft.title, ...draft.sections.map((s) => s.body)].join("\n\n");
@@ -109,6 +109,7 @@ function Story({
                 year={year}
                 title={draft.title}
                 body={draft.sections.map((s) => s.body).join("\n\n")}
+                signature={draft.signature}
               />
             </>
           )}

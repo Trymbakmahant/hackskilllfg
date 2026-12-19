@@ -102,10 +102,12 @@ export function Publish({
   year,
   title,
   body,
+  signature,
 }: {
   year: number;
   title: string;
   body: string;
+  signature?: string;
 }) {
   const [id, setId] = useState("");
   const [message, setMessage] = useState("");
@@ -124,7 +126,7 @@ export function Publish({
       const result = await stories<{ id: string }>({
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ year, title, body }),
+        body: JSON.stringify({ year, title, body, signature }),
       });
       setId(result.id);
       setMessage("");

@@ -1,4 +1,5 @@
-import { privateJson, sessionClient, signedIn } from "@/lib/supabase";
+import { assertSameOrigin, failure, HttpError, privateJson } from "@/lib/http";
+import { sessionClient, signedIn } from "@/lib/supabase";
 
 export async function GET() {
   const session = await signedIn();
@@ -10,9 +11,14 @@ export async function GET() {
 }
 
 export async function DELETE(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site")
-    return privateJson(null, 403);
-  const client = await sessionClient();
-  const result = await client?.auth.signOut({ scope: "local" });
-  return privateJson(null, result?.error ? 502 : 200);
+  try {
+    assertSameOrigin(request);
+    const client = await sessionClient();
+    const result = await client?.auth.signOut({ scope: "local" });
+    if (result?.error)
+      throw new HttpError(502, "Could not sign out. Please retry.");
+    return privateJson(null);
+  } catch (error) {
+    return failure(error);
+  }
 }

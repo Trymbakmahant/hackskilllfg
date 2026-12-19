@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { HttpError } from "./http";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -15,7 +16,7 @@ export async function sessionClient() {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      secure: process.env.VERCEL === "1",
+      secure: process.env.NODE_ENV === "production",
     },
     cookies: {
       getAll: () => jar.getAll(),
@@ -49,9 +50,32 @@ export function publicClient() {
   });
 }
 
-export function privateJson(data: unknown, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
-  });
+type Session = NonNullable<Awaited<ReturnType<typeof signedIn>>>;
+
+export async function requireUser(
+  message = "Sign in with Google to continue.",
+) {
+  const session = await signedIn();
+  if (!session) throw new HttpError(401, message);
+  return session;
+}
+
+// Fails closed: if the quota function is missing, nothing reaches paid or public services.
+export async function consumeQuota(
+  { client }: Session,
+  kind: "analyze" | "calendar" | "publish",
+) {
+  const { data, error } = await client.rpc("consume_quota", { kind });
+  if (error) {
+    console.error("Quota check failed", error.code);
+    throw new HttpError(
+      503,
+      "Usage limits are not configured. Apply the Supabase migrations.",
+    );
+  }
+  if (data !== true)
+    throw new HttpError(
+      429,
+      "You've reached the usage limit. Try again later.",
+    );
 }

@@ -3,15 +3,13 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, CircleHelp, X } from "lucide-react";
 import type { Entry } from "@/lib/records";
-import type { Reflection, ReflectionRequest } from "@/lib/reflection";
+import type { Draft, Reflection, ReflectionRequest } from "@/lib/reflection";
 import { Composer } from "./composer";
 import { Reader } from "./reader";
 import { useAccount } from "./use-account";
 import { MyLinks } from "./publish";
 
-async function requestReflection(
-  input: ReflectionRequest,
-): Promise<Reflection> {
+async function requestReflection(input: ReflectionRequest): Promise<Draft> {
   const response = await fetch("/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -268,4 +266,4 @@ export type Run = (
   task: ReflectionRequest["task"],
   records: Entry[],
   question?: string,
-) => Promise<Reflection | undefined>;
+) => Promise<Draft | undefined>;

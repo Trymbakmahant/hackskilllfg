@@ -15,7 +15,7 @@ Open http://localhost:3000. Run `npm run check` for types, lint and formatting, 
 
 ## Google, Calendar and Supabase
 
-1. Set the two `NEXT_PUBLIC_SUPABASE_*` values from `.env.example` locally and in Vercel. Use your publishable key, not a service role key. Apply `supabase/migrations/20261219000100_shared_recaps.sql` once in the Supabase SQL editor.
+1. Set the two `NEXT_PUBLIC_SUPABASE_*` values from `.env.example` locally and in Vercel. Use your publishable key, not a service role key. Apply each file in `supabase/migrations/` once, in filename order, in the Supabase SQL editor. Set `STORY_SIGNING_SECRET` to a random value of at least 32 characters (`openssl rand -base64 48`), using a different value per environment.
 2. Enable Google in Supabase Auth. Put the Google OAuth client ID and secret in the provider settings, not in client-side code. Register the Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback` with the Google web client. Allow `http://localhost:3000/auth/callback` and `https://<your-production-host>/auth/callback` under Supabase Auth redirect URLs.
 3. In the same Google Cloud project enable **Google Calendar API**, add `https://www.googleapis.com/auth/calendar.events.readonly` under Google Auth Platform > Data Access, and add testers if the consent screen is in testing. Google may require verification for public use. Redeploy after environment changes.
 4. Allow sign-in pop-ups. Sign in for analysis, then click **Google Calendar** for separate consent. Select events from your primary calendar; only dates and titles from your selection enter the editor. Reconnect when Google access expires. Calendar is read-only; no offline sync.
@@ -33,4 +33,12 @@ Use the deployed site when creating links for others. A localhost link is local 
 
 Text and CSV parsing happen in the browser. Exact duplicates are skipped. `POST /api/analyze` validates up to 200 entries and 24,000 characters before calling Azure. Source IDs are checked against the submitted records; that does not guarantee that the interpretation is correct. When the model is unavailable, the editor keeps the draft for retry. Refreshing clears the workspace, not published links.
 
-Analysis and questions send the submitted text to Azure, including data not approved for sharing. Remove sensitive content first. The route checks Supabase authentication and applies a per-instance burst limit. Configure provider quotas before public use.
+Analysis and questions send the submitted text to Azure, including data not approved for sharing. Remove sensitive content first. The route checks Supabase authentication and a per-user quota. Configure provider spending limits as well.
+
+## Security model
+
+- **Access:** Azure, Calendar and link routes require a non-anonymous Supabase user. They reject cross-site or foreign-origin browser requests and stop reading request bodies past a size limit. Internal errors return a generic message; details stay in server logs.
+- **Quotas:** `consume_quota` in Supabase limits each account to 6 analyses per minute and 120 per day, 20 Calendar pages per minute, and 3 publications per minute and 20 per day. Users can't read or change their counters. If the function is missing, those routes fail closed with HTTP 503.
+- **Publishing:** `/api/analyze` signs each generated story with `STORY_SIGNING_SECRET`, binding it to the account, year and exact text for 24 hours. `/api/stories` publishes only an unchanged, signed story, so the site can't host arbitrary text. Each account can keep up to 50 live links.
+- **Browser:** Responses send a CSP (`frame-ancestors 'none'`, no third-party scripts), `nosniff`, a strict referrer policy and HSTS. Auth cookies are HttpOnly and SameSite=Lax, and Secure in production.
+- **Secrets:** Google's client secret belongs in Supabase's provider settings. The database password isn't used by the app. Keep neither in the Next.js or Vercel environment.

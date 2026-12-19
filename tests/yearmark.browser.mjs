@@ -99,6 +99,7 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
         sections: [section],
         actions: input.task === "reflect" ? [section] : [],
         uncertainty: "Only two entries.",
+        ...(input.task === "publish" && { signature: "fixture-signature" }),
       },
     });
   });
@@ -146,6 +147,7 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
     year: requests[0].year,
     title: "publish",
     body: "Review the release.",
+    signature: "fixture-signature",
   });
   await choice.uncheck();
   assert.equal(await page.getByText("Download story").count(), 0);

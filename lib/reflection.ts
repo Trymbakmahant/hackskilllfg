@@ -26,6 +26,8 @@ const result = z.object({
   uncertainty: z.string().trim().max(800),
 });
 export type Reflection = z.infer<typeof result>;
+// Story responses carry a server signature that the publish route verifies.
+export type Draft = Reflection & { signature?: string };
 
 export function validateReflection(
   raw: string,

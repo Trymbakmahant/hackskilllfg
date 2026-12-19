@@ -1,63 +1,88 @@
 import { z } from "zod";
-import { privateJson, signedIn } from "@/lib/supabase";
+import {
+  assertSameOrigin,
+  failure,
+  HttpError,
+  privateJson,
+  readJson,
+} from "@/lib/http";
+import { verifyStory } from "@/lib/story-signature";
+import { consumeQuota, requireUser } from "@/lib/supabase";
 
 const snapshot = z.strictObject({
   year: z.number().int().min(1900).max(2100),
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().min(1).max(8000),
+  signature: z.string().min(1).max(200),
 });
-const unauthorized = () =>
-  privateJson({ error: "Sign in to manage published links." }, 401);
+const signIn = "Sign in to manage published links.";
 const unavailable = () =>
-  privateJson(
-    {
-      error:
-        "Cannot access published stories. Check the Supabase shared_recaps migration.",
-    },
+  new HttpError(
     503,
+    "Published stories are unavailable. Check the Supabase migrations.",
   );
 
 export async function GET() {
-  const auth = await signedIn();
-  if (!auth) return unauthorized();
-  const { data, error } = await auth.client
-    .from("shared_recaps")
-    .select("id,title,year")
-    .eq("owner_id", auth.user.id)
-    .order("created_at", { ascending: false });
-  return error ? unavailable() : privateJson(data);
+  try {
+    const auth = await requireUser(signIn);
+    const { data, error } = await auth.client
+      .from("shared_recaps")
+      .select("id,title,year")
+      .eq("owner_id", auth.user.id)
+      .order("created_at", { ascending: false });
+    if (error) throw unavailable();
+    return privateJson(data);
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 export async function POST(request: Request) {
-  if (
-    request.headers.get("sec-fetch-site") === "cross-site" ||
-    !request.headers.get("content-type")?.startsWith("application/json")
-  )
-    return privateJson(null, 403);
-  const auth = await signedIn();
-  if (!auth) return unauthorized();
-  const parsed = snapshot.safeParse(await request.json().catch(() => null));
-  if (!parsed.success)
-    return privateJson({ error: "Check your title and story length." }, 400);
-  const { data, error } = await auth.client
-    .from("shared_recaps")
-    .insert(parsed.data)
-    .select("id")
-    .single();
-  return error ? unavailable() : privateJson(data, 201);
+  try {
+    assertSameOrigin(request);
+    const auth = await requireUser(signIn);
+    const parsed = snapshot.safeParse(await readJson(request, 24_000));
+    if (!parsed.success)
+      throw new HttpError(400, "Check your title and story length.");
+    const { signature, ...story } = parsed.data;
+    // Only an unchanged story generated for this account in the last day can be published.
+    if (!verifyStory(signature, { userId: auth.user.id, ...story }))
+      throw new HttpError(
+        403,
+        "Generate the story again, then publish it without changes.",
+      );
+    await consumeQuota(auth, "publish");
+    const { data, error } = await auth.client
+      .from("shared_recaps")
+      .insert(story)
+      .select("id")
+      .single();
+    if (error?.code === "P0001")
+      throw new HttpError(
+        409,
+        "You have 50 live links. Revoke one under My links first.",
+      );
+    if (error) throw unavailable();
+    return privateJson(data, 201);
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 export async function DELETE(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site")
-    return privateJson(null, 403);
-  const auth = await signedIn();
-  if (!auth) return unauthorized();
-  const id = z.uuid().safeParse(new URL(request.url).searchParams.get("id"));
-  if (!id.success) return privateJson(null, 400);
-  const { error } = await auth.client
-    .from("shared_recaps")
-    .delete()
-    .eq("owner_id", auth.user.id)
-    .eq("id", id.data);
-  return error ? unavailable() : privateJson({ ok: true });
+  try {
+    assertSameOrigin(request);
+    const auth = await requireUser(signIn);
+    const id = z.uuid().safeParse(new URL(request.url).searchParams.get("id"));
+    if (!id.success) throw new HttpError(400, "Invalid link.");
+    const { error } = await auth.client
+      .from("shared_recaps")
+      .delete()
+      .eq("owner_id", auth.user.id)
+      .eq("id", id.data);
+    if (error) throw unavailable();
+    return privateJson({ ok: true });
+  } catch (error) {
+    return failure(error);
+  }
 }
