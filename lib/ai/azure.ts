@@ -36,7 +36,7 @@ export async function generateText(instructions: string, input: string) {
     method: "POST",
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(40000),
     headers: {
       Authorization: `Bearer ${AZURE_API_KEY}`,
       "Content-Type": "application/json",
@@ -47,7 +47,8 @@ export async function generateText(instructions: string, input: string) {
         { role: "system", content: instructions },
         { role: "user", content: input },
       ],
-      max_tokens: 2048,
+      // Reasoning deployments spend part of this budget before answering.
+      max_completion_tokens: 8000,
     }),
   });
   if (!response.ok)
