@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CalendarImport } from "./calendar-import";
 import type { Auth } from "./use-account";
 import {
@@ -49,8 +49,12 @@ export function Composer({
   const [reading, setReading] = useState(false);
   const [warning, setWarning] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  const raw = [...readEntries(notes), ...imports];
-  const rows = uniqueEntries(raw);
+  // Parsing runs when the notes or imports change, not on every render.
+  const raw = useMemo(
+    () => [...readEntries(notes), ...imports],
+    [notes, imports],
+  );
+  const rows = useMemo(() => uniqueEntries(raw), [raw]);
   const duplicates = raw.length - rows.length;
   const issue = inputProblem(rows);
   const privateCount = rows.filter((row) => row.private).length;

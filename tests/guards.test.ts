@@ -95,3 +95,20 @@ test("cross-site and foreign-origin requests are rejected", () => {
     assertSameOrigin(make({ origin: "http://app.test", host: "app.test" })),
   );
 });
+
+test("answer cache reuses identical requests per account, expires and stays bounded", async () => {
+  const { AnswerCache } = await import("../lib/answer-cache");
+  const cache = new AnswerCache<string>(2, 1000);
+  const a = cache.key("alice", { entries: ["x"] });
+  assert.notEqual(a, cache.key("bob", { entries: ["x"] }));
+  assert.notEqual(a, cache.key("alice", { entries: ["y"] }));
+  cache.set(a, "answer", 0);
+  assert.equal(cache.get(a, 500), "answer");
+  assert.equal(cache.get(a, 1500), undefined);
+  cache.set("1", "one", 0);
+  cache.set("2", "two", 0);
+  cache.get("1", 0);
+  cache.set("3", "three", 0);
+  assert.equal(cache.get("2", 0), undefined, "least recently used is evicted");
+  assert.equal(cache.get("1", 0), "one");
+});

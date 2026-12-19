@@ -1,4 +1,5 @@
 import { reflect } from "@/lib/ai/reflect";
+import { AnswerCache } from "@/lib/answer-cache";
 import {
   assertSameOrigin,
   failure,
@@ -13,6 +14,8 @@ import { consumeQuota, requireUser } from "@/lib/supabase";
 
 export const maxDuration = 60;
 
+const answers = new AnswerCache<Awaited<ReturnType<typeof reflect>>>();
+
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
@@ -22,18 +25,24 @@ export async function POST(request: Request) {
     const parsed = requestSchema.safeParse(await readJson(request, 120_000));
     if (!parsed.success)
       throw new HttpError(400, "Check your records and try again.");
-    await consumeQuota(session, "analyze");
     const input = parsed.data;
-    const result = await reflect(input).catch((error: unknown) => {
-      console.error(
-        "Azure reflection failed",
-        error instanceof Error ? error.message : "",
-      );
-      throw new HttpError(
-        502,
-        "Azure didn't return a usable answer. Your entries are still here. Please try again.",
-      );
-    });
+    // A repeat of the same request returns the earlier validated answer without spending quota.
+    const key = answers.key(session.user.id, input);
+    let result = answers.get(key);
+    if (!result) {
+      await consumeQuota(session, "analyze");
+      result = await reflect(input).catch((error: unknown) => {
+        console.error(
+          "Azure reflection failed",
+          error instanceof Error ? error.message : "",
+        );
+        throw new HttpError(
+          502,
+          "Azure didn't return a usable answer. Your entries are still here. Please try again.",
+        );
+      });
+      answers.set(key, result);
+    }
     if (input.task !== "reflect") return privateJson(result);
     // Counts come from the submitted records, not the model, and are signed with its output.
     const stats = yearStats(

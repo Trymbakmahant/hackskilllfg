@@ -6,7 +6,7 @@ import { HttpError } from "../lib/http";
 // The real route, prompt builder, grounding validator, stats and signing code all run.
 type Quota = { data: boolean | null; error: { code: string } | null };
 const state = {
-  user: { id: "user-a" } as { id: string } | null,
+  user: null as { id: string } | null,
   quota: { data: true, error: null } as Quota,
   inserted: [] as unknown[],
 };
@@ -68,6 +68,7 @@ const reflection = {
   uncertainty: "No entries after March.",
 };
 
+let accounts = 0;
 function setup(t: { after: (fn: () => void) => void }, answer: unknown) {
   const env = process.env;
   process.env = {
@@ -77,7 +78,7 @@ function setup(t: { after: (fn: () => void) => void }, answer: unknown) {
     AZURE_CHAT_MODEL: "test-deployment",
     STORY_SIGNING_SECRET: "fixture-secret-that-is-long-enough-123",
   };
-  state.user = { id: "user-a" };
+  state.user = { id: `user-${++accounts}` };
   state.quota = { data: true, error: null };
   state.inserted = [];
   const prompts: { system: string; user: string }[] = [];
@@ -176,9 +177,10 @@ test("requests are rejected before reaching Azure", async (t) => {
     400,
   );
   assert.equal(await status(post("x".repeat(130_000))), 413);
+  const user = state.user;
   state.user = null;
   assert.equal(await status(post(valid)), 401);
-  state.user = { id: "user-a" };
+  state.user = user;
   state.quota = { data: false, error: null };
   assert.equal(await status(post(valid)), 429);
   state.quota = { data: null, error: { code: "42883" } };
@@ -211,9 +213,10 @@ test("publishing stores only chosen slides and refuses edited or foreign reflect
     post({ ...share, title: "Visit evil.example" }),
   );
   assert.equal(tampered.status, 403);
-  state.user = { id: "user-b" };
+  const author = state.user;
+  state.user = { id: "someone-else" };
   assert.equal((await stories.POST(post(share))).status, 403);
-  state.user = { id: "user-a" };
+  state.user = author;
   const empty = {
     ...share,
     choice: { numbers: false, busiest: false, plan: false, highlights: [] },
@@ -229,4 +232,24 @@ test("publishing stores only chosen slides and refuses edited or foreign reflect
   ]);
   assert.equal(deck.plan && (deck.plan as unknown[]).length, 0);
   assert.equal(JSON.stringify(deck).includes("Friday"), false);
+});
+
+test("an identical repeat is served from cache without Azure or quota; other accounts are not", async (t) => {
+  const { azure } = setup(t, reflection);
+  assert.equal((await analyze.POST(post(valid))).status, 200);
+  state.quota = { data: false, error: null };
+  const repeat = await analyze.POST(post(valid));
+  assert.equal(repeat.status, 200, "cache hit needs no quota");
+  assert.ok(
+    (await repeat.json()).share.signature,
+    "a fresh signature is issued",
+  );
+  assert.equal(azure.mock.callCount(), 1);
+  state.user = { id: `user-${++accounts}` };
+  assert.equal(
+    (await analyze.POST(post(valid))).status,
+    429,
+    "another account misses the cache",
+  );
+  assert.equal(azure.mock.callCount(), 1);
 });
