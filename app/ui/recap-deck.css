@@ -51,16 +51,18 @@
 .tone-grey {
   background: #e8e8e6;
 }
+/* Slides never start fully transparent: Chrome doesn't record a contentful paint for
+   content at opacity 0, so a shared recap page would report no FCP or LCP at all. */
 @keyframes deck-in {
   from {
     transform: translateX(6%);
-    opacity: 0;
+    opacity: 0.4;
   }
 }
 @keyframes deck-back {
   from {
     transform: translateX(-6%);
-    opacity: 0;
+    opacity: 0.4;
   }
 }
 .deck-progress {
