@@ -11,7 +11,7 @@
   --accent: #0d5fe0;
   --accent-dark: #0b4fc0;
   --orange: #f08a3c;
-  --serif: "Space Grotesk Variable", sans-serif;
+  --serif: var(--font-grotesk), "Space Grotesk Variable", sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -28,7 +28,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font:
-    450 16px/1.5 "Space Grotesk Variable",
+    450 16px/1.5 var(--font-grotesk),
+    "Space Grotesk Variable",
     sans-serif;
 }
 button,
@@ -138,7 +139,8 @@ main {
   border-radius: 14px;
   background: var(--accent);
   color: white;
-  animation: rise 0.55s ease-out;
+  /* Slides in without fading: an element at opacity 0 delays Largest Contentful Paint. */
+  animation: lift 0.55s ease-out;
 }
 .hero-label {
   font-weight: 650;
@@ -391,6 +393,11 @@ h2 {
 @keyframes rise {
   from {
     opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes lift {
+  from {
     transform: translateY(12px);
   }
 }

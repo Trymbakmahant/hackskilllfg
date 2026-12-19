@@ -12,7 +12,7 @@
   background: transparent;
   overflow: visible;
   line-height: 1.35;
-  font-family: "Space Grotesk Variable", sans-serif;
+  font-family: var(--font-grotesk), "Space Grotesk Variable", sans-serif;
 }
 .deck::backdrop {
   background: #1a1b1ccc;
