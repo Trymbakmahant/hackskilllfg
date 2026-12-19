@@ -72,6 +72,12 @@ test("cross-site and foreign-origin requests are rejected", () => {
   const make = (headers: Record<string, string>) =>
     new Request("http://app.test/api", { method: "POST", headers });
   assert.throws(
+    () => assertSameOrigin(make({ origin: "null", host: "app.test" })),
+    {
+      status: 403,
+    },
+  );
+  assert.throws(
     () => assertSameOrigin(make({ "sec-fetch-site": "same-site" })),
     { status: 403 },
   );

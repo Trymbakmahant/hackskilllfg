@@ -21,7 +21,6 @@ export async function POST(request: Request) {
     const session = await requireUser("Sign in and allow Calendar access.");
     const input = query.safeParse(await readJson(request, 8_000));
     if (!input.success) throw new HttpError(400, "Invalid calendar range.");
-    await consumeQuota(session, "calendar");
     // getUser authenticated the account; getSession only retrieves Google's short-lived token.
     const { data } = await session.client.auth.getSession();
     const token = data.session?.provider_token;
@@ -33,6 +32,7 @@ export async function POST(request: Request) {
         },
         403,
       );
+    await consumeQuota(session, "calendar");
     const { year, timeZone, cursor } = input.data;
     return privateJson(await calendarPage(token, year, timeZone, cursor));
   } catch (error) {

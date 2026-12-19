@@ -48,7 +48,7 @@ const runs = (text: string) => {
 };
 
 // A shareable highlight may not cite a private entry or repeat its wording.
-export function revealsPrivate(
+function revealsPrivate(
   highlight: Pick<Highlight, "title" | "detail" | "refs">,
   input: Pick<ReflectionRequest, "entries" | "private">,
 ) {

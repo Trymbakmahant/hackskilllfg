@@ -28,14 +28,12 @@ export function monthOf(text: string, year: number) {
   return monthNames.findIndex((m) => m.startsWith(named.slice(0, 3)));
 }
 
-export function sourceKind(source: string) {
+function sourceKind(source: string) {
   if (source.startsWith("Google Calendar")) return "Calendar";
   if (source === "Correction") return "Corrections";
   if (source.startsWith("Notes")) return "Notes";
   return "Files";
 }
-
-export type YearStats = ReturnType<typeof yearStats>;
 
 // Counts records, not activity: an empty month means nothing was recorded.
 export function yearStats(entries: Entry[], year: number) {

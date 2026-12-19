@@ -26,6 +26,14 @@ export function failure(error: unknown) {
   return privateJson({ error: "Something went wrong. Please try again." }, 500);
 }
 
+const hostOf = (origin: string) => {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return null;
+  }
+};
+
 // Browsers label every request. Reject anything not sent by this origin's pages.
 export function assertSameOrigin(request: Request) {
   const site = request.headers.get("sec-fetch-site");
@@ -34,7 +42,7 @@ export function assertSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   const host =
     request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!site && origin && host && new URL(origin).host !== host)
+  if (!site && origin && host && hostOf(origin) !== host)
     throw new HttpError(403, "Requests must come from Yearmark.");
 }
 

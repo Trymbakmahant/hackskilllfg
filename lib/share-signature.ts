@@ -6,7 +6,7 @@ import type { Highlight, Reflection } from "./reflection";
 const lifetime = 24 * 60 * 60 * 1000;
 
 // Everything a public link may show, bound to the account that generated it.
-export type SignedShare = {
+type SignedShare = {
   userId: string;
   year: number;
   title: string;

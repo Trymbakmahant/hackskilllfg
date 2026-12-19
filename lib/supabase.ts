@@ -21,8 +21,13 @@ export async function sessionClient() {
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (changes) => {
-        for (const { name, value, options } of changes)
-          jar.set(name, value, options);
+        try {
+          for (const { name, value, options } of changes)
+            jar.set(name, value, options);
+        } catch {
+          // Called from a Server Component, where cookies are read-only. proxy.ts has
+          // already refreshed the session for page requests, so this write isn't needed.
+        }
       },
     },
   });

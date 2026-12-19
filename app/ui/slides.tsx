@@ -12,7 +12,7 @@ export type Slide = {
 };
 
 const tones: Tone[] = ["white", "grey", "blue", "black"];
-export const toneAt = (i: number) => tones[i % tones.length]!;
+const toneAt = (i: number) => tones[i % tones.length]!;
 const peakOf = (months: number[]) => {
   const top = Math.max(...months);
   return top ? months.flatMap((n, i) => (n === top ? [i] : [])) : [];

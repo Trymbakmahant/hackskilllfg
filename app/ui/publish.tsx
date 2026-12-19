@@ -143,10 +143,10 @@ export function useLinks() {
 }
 export type Links = ReturnType<typeof useLinks>;
 
-export const publishedOn = (iso: string) =>
+const publishedOn = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
-export function LinksList({ links }: { links: Links }) {
+function LinksList({ links }: { links: Links }) {
   const { list, status, remove } = links;
   return (
     <>
