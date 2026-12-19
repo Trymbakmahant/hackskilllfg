@@ -118,6 +118,15 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
   });
   await page.getByText("Review 1 imported entries").waitFor();
   await button("Reflect on my year").click();
+  // The recap deck opens over the reflection; walk it, then return to the details.
+  const deck = page.locator("dialog.deck");
+  await deck.waitFor();
+  assert.match(await deck.innerText(), /entries reviewed|2026/);
+  await page.keyboard.press("ArrowRight");
+  await page.getByText("entries reviewed").waitFor();
+  await button("Back").click();
+  await page.keyboard.press("Escape");
+  await deck.waitFor({ state: "detached" });
   await page.locator("summary").first().click();
   assert.match(
     await page.locator("blockquote").first().innerText(),
@@ -129,6 +138,8 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
   assert.equal(requests[1].question, "When was the release?");
   await page.getByRole("textbox").fill("It was a beta.");
   await button("Apply as correction").click();
+  await deck.waitFor();
+  await button("Close recap").click();
   await button("Edit 3 entries").waitFor();
   assert.equal(requests[2].entries.at(-1), "Correction: It was a beta.");
   await button("Next year").click();
@@ -151,4 +162,57 @@ test("review a CSV, challenge it, verify evidence and exclude private records", 
   });
   await choice.uncheck();
   assert.equal(await page.getByText("Download story").count(), 0);
+});
+
+test("the recap deck counts months from the records and hands off to sharing", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(6000);
+  await page.route("**/api/account", (route) =>
+    route.fulfill({
+      json: { account: { id: "fixture", email: "example@example.org" } },
+    }),
+  );
+  const section = {
+    heading: "Steady spring",
+    body: "Work clustered in spring.",
+    refs: [1, 2],
+  };
+  await page.route("**/api/analyze", (route) =>
+    route.fulfill({
+      json: {
+        title: "A spring year",
+        sections: [section],
+        actions: [],
+        uncertainty: "",
+      },
+    }),
+  );
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page
+    .getByRole("combobox", { name: "Review year" })
+    .selectOption("2026");
+  await page
+    .getByRole("textbox")
+    .fill(
+      "2026-03-02 · Kickoff\n2026-03-20 · Review\nApril 9 — shipped\nUndated idea",
+    );
+  await page.getByRole("button", { name: /Reflect on my year/ }).click();
+  const deck = page.locator("dialog.deck");
+  const next = () => page.keyboard.press("ArrowRight");
+  await deck.getByText("A spring year").waitFor();
+  await next();
+  assert.match(await deck.innerText(), /4\s*entries reviewed/);
+  assert.match(await deck.innerText(), /1 entries had no recognisable date/);
+  await next();
+  assert.match(await deck.innerText(), /2\s*with records\s*10\s*without/);
+  await next();
+  assert.match(await deck.innerText(), /March\s*2 entries/);
+  await next();
+  assert.match(await deck.innerText(), /Steady spring/);
+  await next();
+  await page.getByRole("button", { name: "Share your story" }).click();
+  await deck.waitFor({ state: "detached" });
+  await page.getByText("What can your story include?").waitFor();
 });

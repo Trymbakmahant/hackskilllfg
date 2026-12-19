@@ -31,6 +31,7 @@ export function Workspace({ currentYear }: { currentYear: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [draftId, setDraftId] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const help = useRef<HTMLDialogElement>(null);
   const confirmExample = useRef<HTMLDialogElement>(null);
 
@@ -65,6 +66,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
       if (task === "reflect") {
         setEntries(records);
         setReview(result);
+        setPlaying(true);
         window.scrollTo(0, 0);
       }
       return result;
@@ -142,7 +144,7 @@ November 21 — Published my fourth essay since joining the group. Having a dead
       <main>
         {review ? (
           <Reader
-            {...{ year, review, entries, busy, run }}
+            {...{ year, review, entries, busy, run, playing, setPlaying }}
             edit={() => {
               setImports((previous) => [
                 ...previous,

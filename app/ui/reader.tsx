@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Download } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, Play } from "lucide-react";
 import type { Entry } from "@/lib/records";
 import type { Draft, Reflection } from "@/lib/reflection";
 import type { Run } from "./workspace";
 import { Publish } from "./publish";
+import { RecapDeck } from "./recap-deck";
 
 function Passages({
   items,
@@ -127,6 +128,8 @@ type ReaderProps = {
   busy: boolean;
   run: Run;
   edit: () => void;
+  playing: boolean;
+  setPlaying: (playing: boolean) => void;
 };
 
 export function Reader({
@@ -136,6 +139,8 @@ export function Reader({
   busy,
   run,
   edit,
+  playing,
+  setPlaying,
 }: ReaderProps) {
   const [tab, setTab] = useState<(typeof tabs)[number]>("Reflection");
   const [message, setMessage] = useState("");
@@ -155,7 +160,24 @@ export function Reader({
       <button className="attach" onClick={edit}>
         <ArrowLeft size={17} /> Edit {entries.length} entries
       </button>
-      <h1>{review.title}</h1>
+      <div className="reader-head">
+        <h1>{review.title}</h1>
+        <button className="cta" onClick={() => setPlaying(true)}>
+          <Play size={16} /> Play recap
+        </button>
+      </div>
+      {playing && (
+        <RecapDeck
+          year={year}
+          review={review}
+          entries={entries}
+          onClose={() => setPlaying(false)}
+          onShare={() => {
+            setPlaying(false);
+            setTab("Share story");
+          }}
+        />
+      )}
       <div className="bar">
         {tabs.map((label) => (
           <button

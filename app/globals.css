@@ -2,6 +2,7 @@
 @import "@fontsource-variable/source-serif-4";
 @import "@fontsource-variable/source-serif-4/wght-italic.css";
 @import "./ui/reader.css";
+@import "./ui/recap-deck.css";
 @import "./ui/connections.css";
 
 :root {
